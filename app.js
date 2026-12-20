@@ -8,7 +8,7 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;
 const LS = { get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}}, set:(k,v)=>localStorage.setItem(k,JSON.stringify(v)) };
 
 const defaults = { name:M.restaurant?.name||'Restaurant', addr1:M.restaurant?.addr1||'', addr2:M.restaurant?.addr2||'',
-  phone:M.restaurant?.phone||'', taxId:'', footer:'Vielen Dank für Ihren Besuch!', paper:'80', kitchenSize:'large',
+  phone:M.restaurant?.phone||'', taxId:'', footer:'Vielen Dank für Ihren Besuch!', paper:'80', kitchenSize:'normal',
   kitchenCopyPerCategory:true, clearAfterPrint:true, nextNo:1, showLogo:true, logoWidth:'35',
   kitchenPrinter:'epson', receiptPrinter:'epson', epsonIp:'192.168.178.24', epsonCols:'42',
   callMonitor:false, fritzHost:'fritz.box' };
@@ -244,6 +244,7 @@ function receiptHTML(o){
     <div><b>Rechnung Nr. ${o.no}</b> · ${typeLabel(o)}</div>
     <div class="small">${fmtDate(d)}</div>
     ${o.custLines&&o.custLines.length?`<div class="hr"></div><div class="cust">${o.type==='lieferung'?'<b>Lieferung an:</b><br>':''}${o.custLines.map(esc).join('<br>')}</div>`:''}
+    ${o.custNo&&o.type!=='tisch'?`<div><b>Kunden-Nr. ${esc(o.custNo)}</b></div>`:''}
     <div class="hr"></div>
     <table>${rows}</table>
     <div class="hr2"></div>
@@ -517,6 +518,9 @@ function toast(t){ const el=$('#toast'); el.textContent=t; el.classList.add('sho
 (async () => {
   await Store.init();
   Object.assign(settings, await Store.getSettings().catch(() => ({})));
+  // Einmalig: Küchenzettel-Schrift auf „Normal“ (kleiner) umstellen
+  if(!settings.kitchenSmallV1){ Object.assign(settings, { kitchenSize:'normal', kitchenSmallV1:true });
+    Store.saveSettings({ kitchenSize:'normal', kitchenSmallV1:true }).catch(() => {}); }
   logoUrl = await Store.getLogo().catch(() => null);
   applyBrand(); renderCategories(); renderDishes(); renderHead(); renderCart();
   document.body.classList.toggle('server-mode', Store.mode === 'server');

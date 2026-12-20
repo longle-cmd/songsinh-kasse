@@ -80,6 +80,7 @@ async function receipt(o, S, logoSrc){
   b.style().text(fmtDate(new Date(o.time)));
   const cl = o.custLines || [o.customer, o.type === 'lieferung' && o.address].filter(Boolean);
   if(cl.length){ b.line(); if(o.type === 'lieferung') b.style({ bold:true }).text('Lieferung an:'); b.style(); cl.forEach(l => wrap(l, b.cols).forEach(t => b.text(t))); }
+  if(o.custNo && o.type !== 'tisch') b.style({ bold:true }).text(`Kunden-Nr. ${o.custNo}`);
   b.line();
   o.items.forEach(l => {
     lr(b, `${l.qty}x ${l.nr ? l.nr + ' ' : ''}${l.name}`, `${money(l.unit*l.qty)} ${l.tax===19?'B':'A'}`);

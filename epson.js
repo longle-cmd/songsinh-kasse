@@ -125,23 +125,40 @@ function kitchen(o, S){
 }
 
 /* ---------- Senden ---------- */
+// Welcher Weg zum Drucker funktioniert hat, merken (spart beim nächsten Bon einen Fehlversuch)
+let lastWay = null;
+const isPrivateIP = h => /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|127\.|169\.254\.)/.test(h.replace(/:\d+$/, ''));
 async function send(ip, xml, timeoutMs = 10000){
   if(!ip) throw new Error('Keine IP-Adresse für den Epson-Drucker eingetragen (Einstellungen).');
   const host = ip.replace(/^https?:\/\//, '').replace(/\/.*$/, '');
-  // https-Seite (z. B. iPhone über Internet-Adresse) → Drucker muss verschlüsselt angesprochen werden
-  const proto = /^https:/i.test(ip) ? 'https' : /^http:/i.test(ip) ? 'http' : (location.protocol === 'https:' ? 'https' : 'http');
-  const url = `${proto}://${host}/cgi-bin/epos/service.cgi?devid=local_printer&timeout=${timeoutMs}`;
+  /* Wege zum Drucker:
+     'http'      – Seite selbst per http/Datei geöffnet (PC-Server, Doppelklick)
+     'http-lna'  – https-Seite in Chrome/Edge: http mit „Local Network Access“ (einmalige Rückfrage „Zulassen“, kein Zertifikat nötig)
+     'https'     – https-Seite in Safari/iPhone: verschlüsselt, Drucker-Zertifikat muss vertraut sein */
+  let ways;
+  if(/^https:/i.test(ip)) ways = ['https'];
+  else if(/^http:/i.test(ip) || location.protocol !== 'https:') ways = ['http'];
+  else ways = (navigator.userAgentData && isPrivateIP(host)) ? ['http-lna', 'https'] : ['https'];
+  if(lastWay && ways.includes(lastWay)) ways = [lastWay, ...ways.filter(w => w !== lastWay)];
   const body = '<?xml version="1.0" encoding="utf-8"?><s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body>'
              + xml + '</s:Body></s:Envelope>';
-  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), timeoutMs + 3000);
-  let res;
-  try {
-    res = await fetch(url, { method:'POST', body, signal: ctl.signal,
-      headers: { 'Content-Type':'text/xml; charset=utf-8', 'If-Modified-Since':'Thu, 01 Jan 1970 00:00:00 GMT', 'SOAPAction':'""' } });
-  } catch(e) {
-    if(proto === 'https') throw new Error(`Epson unter ${host} nicht erreichbar. Gleiches WLAN? Falls ja: Dem Drucker-Zertifikat wird noch nicht vertraut. Siehe Anleitung „iPhone ohne PC“, Schritt Zertifikat.`);
+  let res = null, lastErr = null;
+  for(const way of ways){
+    const url = `${way === 'https' ? 'https' : 'http'}://${host}/cgi-bin/epos/service.cgi?devid=local_printer&timeout=${timeoutMs}`;
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), timeoutMs + 3000);
+    const opt = { method:'POST', body, signal: ctl.signal,
+      headers: { 'Content-Type':'text/xml; charset=utf-8', 'If-Modified-Since':'Thu, 01 Jan 1970 00:00:00 GMT', 'SOAPAction':'""' } };
+    if(way === 'http-lna') opt.targetAddressSpace = 'local';
+    try { res = await fetch(url, opt); lastWay = way; break; }
+    catch(e) { lastErr = e; }
+    finally { clearTimeout(t); }
+  }
+  if(!res){
+    if(ways.includes('https')) throw new Error(`Epson unter ${host} nicht erreichbar. Gleiches WLAN? IP richtig? `
+      + (ways.includes('http-lna') ? 'In Chrome die Frage nach „Geräten im lokalen Netzwerk“ mit „Zulassen“ beantworten. ' : '')
+      + 'Auf dem iPhone einmal https://' + host + ' in Safari öffnen und „diese Website besuchen“ bestätigen.');
     throw new Error(`Epson-Drucker unter ${host} nicht erreichbar. Gleiches WLAN? IP richtig? ePOS-Print aktiviert?`);
-  } finally { clearTimeout(t); }
+  }
   const txt = await res.text();
   const m = txt.match(/<response[^>]*>/);
   if(!m) throw new Error(`Unerwartete Antwort vom Drucker (HTTP ${res.status}).`);

@@ -7,10 +7,11 @@ direkt auf den **Epson TM-T88VI** im WLAN. Einen PC braucht es dafür nicht.
 
 ## Einrichten auf dem iPhone
 1. Die Adresse oben in **Safari** öffnen → Teilen → **„Zum Home-Bildschirm“**.
-2. Die Einstellungen öffnen sich beim ersten Start. Dort die **IP-Adresse des Epson** eintragen.
-   Die IP findet man so: hinten am Drucker den Status-Knopf etwa 3 Sekunden drücken, dann druckt er einen Statusbogen.
-   Danach **„Epson verbinden & testen“**.
-3. Klappt der Test nicht: in Safari einmal `https://<IP-des-Epson>` öffnen,
+2. Die IP des Epson (**192.168.178.24**) ist schon voreingestellt.
+   ⚙️ Einstellungen → **„Epson verbinden & testen“** antippen. Der Epson druckt dann einen Testzettel.
+   Ändert sich die IP einmal: hinten am Drucker den Status-Knopf etwa 3 Sekunden drücken.
+   Der Statusbogen zeigt die neue IP, die man dann in den Einstellungen einträgt.
+3. Klappt der Test nicht: in Safari einmal **https://192.168.178.24** öffnen,
    „Details einblenden“ → „diese Website besuchen“ bestätigen, dann erneut testen.
    Hilft auch das nicht, muss das Zertifikat des Druckers auf dem iPhone installiert und als vertrauenswürdig markiert werden.
 
@@ -20,7 +21,7 @@ Dieselbe Adresse funktioniert auch am PC in **Chrome oder Edge**. Dort kann die 
    Dann unter Windows → Drucker → Star → Druckeinstellungen das Papier **„72 mm x Receipt“** wählen.
 2. Die App öffnen → ⚙️ Einstellungen → **Drucker**: für Küchenzettel und Rechnung jeweils **Star** oder **Epson** wählen.
 3. **Testdruck** machen. Im Chrome-Druckdialog den Star wählen, Ränder **„Keine“**, Kopf- und Fußzeilen **aus**. Chrome merkt sich das.
-4. Für den Epson fragt Chrome einmal nach **„Geräten im lokalen Netzwerk“**. Dort **Zulassen** klicken. Ein Zertifikat ist am PC nicht nötig.
+4. Die Epson-IP 192.168.178.24 ist voreingestellt. Für den Epson fragt Chrome einmal nach **„Geräten im lokalen Netzwerk“**. Dort **Zulassen** klicken. Ein Zertifikat ist am PC nicht nötig.
 5. Ohne Druckdialog drucken: den Star als Windows-Standarddrucker festlegen und Chrome über eine Verknüpfung starten:
    `"C:\Program Files\Google\Chrome\Application\chrome.exe" --kiosk-printing https://longle-cmd.github.io/songsinh-kasse/`
 
@@ -33,6 +34,10 @@ die **„Nächste Bestellnummer“** z. B. auf **5001** setzen. Dann bekommt das
 - Gericht antippen oder die **Nummer** ins Suchfeld tippen und Enter drücken.
 - Unten auf **„Bestellung ›“** tippen. Tisch, Abholung oder Lieferung wählen, dann **„Küche + Rechnung“**.
 - Wünsche und Extras ergänzt man, indem man auf die Zeile in der Bestellung tippt.
+
+## Tipp: feste IP für den Epson
+Damit die IP 192.168.178.24 dauerhaft bleibt: in der FRITZ!Box (`fritz.box`) → Heimnetz → Netzwerk → beim Epson auf ✏️ →
+„Diesem Netzwerkgerät immer die gleiche IPv4-Adresse zuweisen“ → Übernehmen.
 
 ## Speisekarte ändern
 Gerichte und Preise stehen in `menu.js`. Nach einer Änderung lädt das iPhone die neue Version beim nächsten Öffnen der App.

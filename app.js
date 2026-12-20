@@ -10,7 +10,7 @@ const LS = { get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch
 const defaults = { name:M.restaurant?.name||'Restaurant', addr1:M.restaurant?.addr1||'', addr2:M.restaurant?.addr2||'',
   phone:M.restaurant?.phone||'', taxId:'', footer:'Vielen Dank für Ihren Besuch!', paper:'80', kitchenSize:'large',
   kitchenCopyPerCategory:true, clearAfterPrint:true, nextNo:1, showLogo:true, logoWidth:'35',
-  kitchenPrinter:'epson', receiptPrinter:'epson', epsonIp:'', epsonCols:'42',
+  kitchenPrinter:'epson', receiptPrinter:'epson', epsonIp:'192.168.178.24', epsonCols:'42',
   callMonitor:false, fritzHost:'fritz.box' };
 const DEFAULT_LOGO = window.DEFAULT_LOGO || '';
 let logoUrl = null;

@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kasse">
+<meta name="theme-color" content="#b3261e">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Kasse</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="brand" id="brandName">Kasse</div>
+    <input id="search" type="search" placeholder="Nr. oder Name suchen …" autocomplete="off">
+    <button id="btnHistory" class="ghost" title="Bestellungen heute"><span class="ico">📋</span><span class="lbl">Bestellungen heute</span></button>
+    <button id="btnSettings" class="ghost" title="Einstellungen"><span class="ico">⚙️</span><span class="lbl">Einstellungen</span></button>
+  </header>
+
+  <nav id="categories" class="categories"></nav>
+
+  <main id="dishes" class="dishes"></main>
+
+  <aside class="order"><button id="orderBack" class="order-back">‹ Gerichte</button>
+    <div class="order-head">
+      <div class="seg" id="orderType">
+        <button data-type="tisch" class="on">Tisch</button>
+        <button data-type="abholung">Abholung</button>
+        <button data-type="lieferung">Lieferung</button>
+      </div>
+      <input id="tableNo" placeholder="Tisch-Nr." inputmode="numeric">
+      <div id="custBox" class="cust-box hidden">
+        <div class="row">
+          <input id="custPhone" placeholder="Telefon (sucht Kunden)" inputmode="tel" autocomplete="off">
+          <input id="custName" placeholder="Name (sucht Kunden)" autocomplete="off">
+        </div>
+        <div id="custSug" class="sug hidden"></div>
+        <div id="delivBox" class="hidden">
+          <div class="row"><input id="custStreet" placeholder="Straße + Nr." autocomplete="off"><input id="custStreet2" placeholder="Zusatz" class="w35" autocomplete="off"></div>
+          <div class="row"><input id="custZip" placeholder="PLZ" class="w30" inputmode="numeric" autocomplete="off"><input id="custCity" placeholder="Ort" list="placeList" autocomplete="off"></div>
+        </div>
+        <input id="custNote" placeholder="Lieferhinweis (z. B. Hintereingang, Klingel …)" autocomplete="off">
+        <div id="custInfo" class="cinfo"></div>
+      </div>
+    </div>
+    <ul id="cart" class="cart"></ul>
+    <textarea id="orderNote" placeholder="Notiz zur Bestellung (z. B. Abholzeit 18:30)"></textarea>
+    <div class="totals">
+      <div class="sum"><span>Summe</span><strong id="total">0,00 €</strong></div>
+    </div>
+    <div class="actions">
+      <button id="btnClear" class="ghost">Leeren</button>
+      <button id="btnKitchen">Küchenzettel</button>
+      <button id="btnReceipt">Rechnung</button>
+      <button id="btnBoth" class="primary">Küche + Rechnung</button>
+    </div>
+  </aside>
+</div>
+
+<!-- Optionen-Dialog -->
+<dialog id="optDialog">
+  <form method="dialog" id="optForm">
+    <h2 id="optTitle"></h2>
+    <p id="optDesc" class="muted"></p>
+    <div id="optGroups"></div>
+    <label class="note">Hinweis für die Küche
+      <input id="optNote" placeholder="z. B. ohne Zwiebeln, extra scharf">
+    </label>
+    <div class="dlg-actions">
+      <div class="qty"><button type="button" id="optMinus">−</button><span id="optQty">1</span><button type="button" id="optPlus">+</button></div>
+      <button value="cancel" class="ghost" formnovalidate>Abbrechen</button>
+      <button value="ok" class="primary" id="optOk">Hinzufügen</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Einstellungen -->
+<dialog id="setDialog">
+  <form method="dialog" id="setForm">
+    <h2>Einstellungen</h2>
+    <label>Name<input name="name"></label>
+    <label>Adresse (Zeile 1)<input name="addr1"></label>
+    <label>Adresse (Zeile 2)<input name="addr2"></label>
+    <label>Telefon<input name="phone"></label>
+    <label>Steuernummer / USt-IdNr.<input name="taxId"></label>
+    <label>Fußzeile auf der Rechnung<input name="footer"></label>
+    <fieldset class="grp"><legend>Drucker</legend>
+      <label>Küchenzettel drucken auf
+        <select name="kitchenPrinter"><option value="star">Star TSP100III (USB, über Druckertreiber)</option><option value="epson">Epson TM-T88VI (WLAN, direkt)</option></select>
+      </label>
+      <label>Rechnung drucken auf
+        <select name="receiptPrinter"><option value="star">Star TSP100III (USB, über Druckertreiber)</option><option value="epson">Epson TM-T88VI (WLAN, direkt)</option></select>
+      </label>
+      <label>IP-Adresse des Epson-Druckers<input name="epsonIp" placeholder="z. B. 192.168.178.50" inputmode="decimal"></label>
+      <label>Epson Zeichen pro Zeile
+        <select name="epsonCols"><option value="42">42 (80 mm, Standard)</option><option value="48">48 (80 mm, kleine Schrift eingestellt)</option><option value="30">30 (58 mm)</option></select>
+      </label>
+      <div class="row-inline"><button type="button" id="btnEpsonFind" class="ghost">🔍 Epson automatisch suchen</button><button type="button" id="btnEpsonTest" class="ghost">Epson verbinden &amp; testen</button><span id="epsonStatus" class="muted"></span></div>
+    </fieldset>
+    <fieldset class="grp"><legend>Kundendatei</legend>
+      <p id="custCount" class="muted" style="margin:0"></p>
+      <label>Kundenliste importieren (CSV, ersetzt die gespeicherten Kunden)<input type="file" id="custFile" accept=".csv,text/csv"></label>
+      <button type="button" id="custExport" class="ghost">Kunden als CSV exportieren (Sicherung)</button>
+      <p id="modeInfo" class="muted" style="margin:0"></p>
+      <p id="phoneUrl" style="margin:0"></p>
+    </fieldset>
+    <fieldset class="grp"><legend>Anrufererkennung (FRITZ!Box)</legend>
+      <label class="check"><input type="checkbox" name="callMonitor"> Eingehende Anrufe erkennen und Kunden anzeigen</label>
+      <label>Adresse der FRITZ!Box<input name="fritzHost" placeholder="fritz.box"></label>
+      <p class="muted" style="margin:0">Nur mit dem Kassen-Server (start-server.bat). Einmalig an einem FRITZ!Box-Telefon <b>#96*5*</b> wählen.</p>
+      <div class="row-inline"><input id="callTestNo" placeholder="Nummer zum Testen" inputmode="tel" style="max-width:200px"><button type="button" id="btnCallTest" class="ghost">Anruf simulieren</button><span id="callStatus" class="muted"></span></div>
+    </fieldset>
+    <fieldset class="grp"><legend>Logo auf der Rechnung</legend>
+      <label class="check"><input type="checkbox" name="showLogo"> Logo drucken</label>
+      <div class="logo-row"><img id="logoPreview" alt="Logo"><div>
+        <label>Breite auf dem Bon
+          <select name="logoWidth"><option value="25">klein (25 mm)</option><option value="35">mittel (35 mm)</option><option value="45">groß (45 mm)</option><option value="60">sehr groß (60 mm)</option></select>
+        </label>
+        <label>Eigenes Logo (PNG/JPG)<input type="file" id="logoFile" accept="image/*"></label>
+        <button type="button" id="logoReset" class="ghost">Standard-Logo</button>
+      </div></div>
+    </fieldset>
+    <label>Papierbreite
+      <select name="paper"><option value="80">80 mm (TSP100III Standard)</option><option value="58">58 mm</option></select>
+    </label>
+    <label>Schriftgröße Küchenzettel
+      <select name="kitchenSize"><option value="normal">Normal</option><option value="large">Groß</option><option value="xl">Sehr groß</option></select>
+    </label>
+    <label class="check"><input type="checkbox" name="kitchenCopyPerCategory"> Küchenzettel: Getränke weglassen</label>
+    <label class="check"><input type="checkbox" name="clearAfterPrint"> Nach „Küche + Rechnung“ Bestellung leeren</label>
+    <label>Nächste Bestellnummer<input name="nextNo" type="number" min="1"></label>
+    <div class="dlg-actions">
+      <button type="button" id="btnTestPrint" class="ghost">Testdruck</button>
+      <button value="cancel" class="ghost" formnovalidate>Abbrechen</button>
+      <button value="ok" class="primary">Speichern</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Verlauf -->
+<dialog id="histDialog">
+  <form method="dialog">
+    <h2>Bestellungen heute</h2>
+    <div id="histList"></div>
+    <div class="dlg-actions">
+      <button value="close" class="primary">Schließen</button>
+    </div>
+  </form>
+</dialog>
+
+<button id="mobileBar" class="mobile-bar"><span id="mbCount">0 Artikel</span><b id="mbTotal">0,00 €</b><span id="mbLabel">Bestellung ›</span></button>
+<div id="print-area" aria-hidden="true"></div>
+<div id="toast"></div>
+<div id="calls" class="calls"></div>
+
+<script src="menu.js"></script>
+<datalist id="placeList"><option>Harsefeld</option><option>Ohrensen</option><option>Hollenbeck</option><option>Ahlerstedt</option><option>Bargstedt</option><option>Bliedersdorf</option><option>Griemshorst</option><option>Issendorf</option><option>Kakerbeck</option><option>Kammerbusch</option><option>Revenahe</option><option>Ruschwedel</option><option>Ahrensmoor</option><option>Ahrenswohlde</option><option>Bokel</option><option>Brest</option><option>Doosthof</option><option>Helmste</option><option>Klethen</option><option>Nottensdorf</option><option>Oersdorf</option><option>Ottendorf</option><option>Postmoor</option><option>Wangersen</option><option>Wiegersen</option></datalist>
+<script src="kunden.js"></script>
+<script src="store.js"></script>
+<script src="logo.js"></script>
+<script src="epson.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

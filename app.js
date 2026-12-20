@@ -1,0 +1,502 @@
+/* Kasse – Bestellungen aufnehmen, Rechnung & Küchenzettel drucken (Star TSP100III via Druckertreiber) */
+(() => {
+'use strict';
+const M = window.MENU;
+const $ = s => document.querySelector(s);
+const eur = n => n.toFixed(2).replace('.', ',') + ' €';
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const LS = { get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}}, set:(k,v)=>localStorage.setItem(k,JSON.stringify(v)) };
+
+const defaults = { name:M.restaurant?.name||'Restaurant', addr1:M.restaurant?.addr1||'', addr2:M.restaurant?.addr2||'',
+  phone:M.restaurant?.phone||'', taxId:'', footer:'Vielen Dank für Ihren Besuch!', paper:'80', kitchenSize:'large',
+  kitchenCopyPerCategory:true, clearAfterPrint:true, nextNo:1, showLogo:true, logoWidth:'35',
+  kitchenPrinter:'epson', receiptPrinter:'epson', epsonIp:'', epsonCols:'42',
+  callMonitor:false, fritzHost:'fritz.box' };
+const DEFAULT_LOGO = window.DEFAULT_LOGO || '';
+let logoUrl = null;
+const logoSrc = () => logoUrl || DEFAULT_LOGO;
+let settings = Object.assign({}, defaults);
+const EMPTY = { table:'', customer:'', phone:'', street:'', street2:'', zip:'', city:'', dnote:'', custNo:'', custInfo:null, note:'', items:[] };
+let order = Object.assign({ type:'tisch' }, JSON.parse(JSON.stringify(EMPTY)), LS.get('order', {}));   // Kopie, nie die Vorlage selbst   // offene Bestellung bleibt je Gerät
+const today = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset()*60000).toISOString().slice(0,10); };  // Ortszeit
+
+// ---------- Menü vorbereiten ----------
+const allItems = [];
+M.categories.forEach(cat => cat.items.forEach(it => { it._cat = cat; allItems.push(it); }));
+const groupsOf = it => (it.groups || []).map(g => typeof g === 'string' ? Object.assign({id:g}, M.groups[g]) : g).filter(g => g && g.choices);
+
+// ---------- Kategorien & Gerichte ----------
+let activeCat = null;
+function renderCategories(){
+  const nav = $('#categories');
+  nav.innerHTML = `<button data-c="" class="${activeCat?'':'on'}">Alle</button>` +
+    M.categories.map(c => `<button data-c="${esc(c.id)}" class="${activeCat===c.id?'on':''}">${esc(c.name)}</button>`).join('');
+}
+$('#categories').addEventListener('click', e => {
+  const b = e.target.closest('button'); if(!b) return;
+  activeCat = b.dataset.c || null; $('#search').value=''; renderCategories(); renderDishes();
+  $('#dishes').scrollTop = 0;
+});
+function priceLabel(it){
+  const gs = groupsOf(it); const min = Math.min(0, ...gs.filter(g=>g.type!=='multi'&&g.required!==false).map(g=>Math.min(...g.choices.map(c=>c.price||0))));
+  const hasVar = gs.some(g => g.type!=='multi' && g.choices.some(c => (c.price||0)!==0));
+  return (hasVar ? 'ab ' : '') + eur(it.price + min);
+}
+function renderDishes(){
+  const q = $('#search').value.trim().toLowerCase();
+  const cats = M.categories.filter(c => !activeCat || c.id === activeCat);
+  let html = '';
+  cats.forEach(c => {
+    const items = c.items.filter(it => !q || String(it.nr||'').toLowerCase()===q || String(it.nr||'').toLowerCase().startsWith(q) || it.name.toLowerCase().includes(q));
+    if(!items.length) return;
+    html += `<h3>${esc(c.name)}</h3>` + items.map(it => `<button class="dish" data-id="${allItems.indexOf(it)}">
+      ${it.nr?`<span class="nr">${esc(it.nr)}</span>`:''}<span class="nm">${esc(it.name)}</span>${it.spicy?`<span class="sp">🌶 ${esc(it.spicy)}</span>`:''}<span class="pr">${priceLabel(it)}</span></button>`).join('');
+  });
+  $('#dishes').innerHTML = html || '<p class="muted">Nichts gefunden.</p>';
+}
+$('#search').addEventListener('input', () => { activeCat = null; renderCategories(); renderDishes(); });
+$('#search').addEventListener('keydown', e => {
+  if(e.key !== 'Enter') return;
+  e.preventDefault();
+  const q = e.target.value.trim().toLowerCase();
+  const hit = allItems.find(it => String(it.nr||'').toLowerCase() === q) || (document.querySelectorAll('.dish').length===1 && allItems[+$('.dish').dataset.id]);
+  if(hit){ e.target.value=''; renderDishes(); setTimeout(() => openItem(hit), 0); }
+});
+$('#dishes').addEventListener('click', e => { const b = e.target.closest('.dish'); if(b) openItem(allItems[+b.dataset.id]); });
+
+// ---------- Optionen-Dialog ----------
+let current = null, curQty = 1;
+function openItem(it, editIndex = null){
+  const gs = groupsOf(it);
+  const existing = editIndex != null ? order.items[editIndex] : null;
+  if(existing == null && !gs.some(g => g.type !== 'multi')){ addLine(it, [], '', 1); return; }  // nur optionale Wünsche → direkt hinzufügen (Zeile antippen zum Ändern)
+  current = { it, gs, editIndex };
+  curQty = existing ? existing.qty : 1;
+  $('#optTitle').textContent = (it.nr ? it.nr + '. ' : '') + it.name;
+  $('#optDesc').textContent = it.desc || '';
+  $('#optNote').value = existing ? existing.note : '';
+  $('#optQty').textContent = curQty;
+  $('#optGroups').innerHTML = gs.map((g, gi) => {
+    const multi = g.type === 'multi';
+    const req = !multi && g.required !== false;
+    return `<fieldset class="grp"><legend>${esc(g.name)}${req?'<span class="req">Pflicht</span>':''}</legend><div class="choices">` +
+      g.choices.map((c, ci) => {
+        const checked = existing ? existing.opts.some(o => o.g===gi && o.c===ci) : (!multi && ci===0 && (g.preselect || (req && g.choices.length===1)));
+        return `<label class="choice"><input type="${multi?'checkbox':'radio'}" name="g${gi}" value="${ci}" ${checked?'checked':''} ${req?'required':''}>
+        <span>${esc(c.name)}${c.price?` ${c.price>0?'+':''}${eur(c.price)}`:''}</span></label>`;
+      }).join('') + `</div></fieldset>`;
+  }).join('');
+  $('#optOk').textContent = existing ? 'Übernehmen' : 'Hinzufügen';
+  $('#optDialog').showModal();
+}
+$('#optForm').addEventListener('keydown', e => {
+  if(e.key === 'Enter' && e.target.tagName !== 'BUTTON'){ e.preventDefault(); $('#optOk').click(); }
+});
+$('#optMinus').onclick = () => { curQty = Math.max(1, curQty-1); $('#optQty').textContent = curQty; };
+$('#optPlus').onclick = () => { curQty++; $('#optQty').textContent = curQty; };
+$('#optDialog').addEventListener('close', () => {
+  if($('#optDialog').returnValue !== 'ok' || !current) { current = null; return; }
+  const opts = [];
+  current.gs.forEach((g, gi) => document.querySelectorAll(`#optGroups input[name="g${gi}"]:checked`).forEach(inp => opts.push({ g:gi, c:+inp.value })));
+  const note = $('#optNote').value.trim();
+  if(current.editIndex != null){
+    const l = order.items[current.editIndex];
+    Object.assign(l, buildLine(current.it, opts, note, curQty));
+    save(); renderCart();
+  } else addLine(current.it, opts, note, curQty);
+  current = null;
+});
+
+function buildLine(it, opts, note, qty){
+  const gs = groupsOf(it);
+  const optList = opts.map(o => ({ g:o.g, c:o.c, group:gs[o.g].name, name:gs[o.g].choices[o.c].name, price:gs[o.g].choices[o.c].price||0, short:gs[o.g].choices[o.c].short, hideKitchen:!!gs[o.g].choices[o.c].hideKitchen }));
+  return { key: allItems.indexOf(it), nr: it.nr||'', name: it.name, short: it.short, cat: it._cat.id,
+    tax: it.tax ?? it._cat.tax ?? 7, kitchen: it._cat.kitchen !== false,
+    unit: it.price + optList.reduce((s,o)=>s+o.price,0), opts: optList, note, qty };
+}
+function addLine(it, opts, note, qty){
+  const l = buildLine(it, opts, note, qty);
+  const same = order.items.find(x => x.key===l.key && x.note===l.note && JSON.stringify(x.opts)===JSON.stringify(l.opts));
+  if(same) same.qty += qty; else order.items.push(l);
+  save(); renderCart(); toast(`${qty}× ${it.name} hinzugefügt`);
+}
+
+// ---------- Warenkorb ----------
+function total(){ return order.items.reduce((s,l)=>s+l.unit*l.qty,0); }
+function renderCart(){
+  const ul = $('#cart');
+  ul.innerHTML = order.items.length ? order.items.map((l,i) => `<li data-i="${i}">
+      <div class="q"><button data-a="minus">−</button><b>${l.qty}</b><button data-a="plus">+</button></div>
+      <div class="t" data-a="edit" style="cursor:pointer" title="Antippen: Optionen ändern">${l.nr?esc(l.nr)+'. ':''}${esc(l.name)}</div>
+      <div class="p">${eur(l.unit*l.qty)}</div>
+      ${(l.opts.length||l.note)?`<div class="o">${l.opts.map(o=>esc(o.name)).join(', ')}${l.note?` <i>„${esc(l.note)}“</i>`:''}</div>`:''}
+    </li>`).join('') : '<li class="empty">Noch keine Gerichte.<br>Tippen Sie links auf ein Gericht.</li>';
+  $('#total').textContent = eur(total());
+  const n = order.items.reduce((s,l)=>s+l.qty,0);
+  $('#mbCount').textContent = n + (n === 1 ? ' Artikel' : ' Artikel'); $('#mbTotal').textContent = eur(total());
+  $('#mobileBar').classList.toggle('empty', !n);
+}
+$('#mobileBar').onclick = () => document.body.classList.add('show-order');
+$('#orderBack').onclick = () => document.body.classList.remove('show-order');
+$('#cart').addEventListener('click', e => {
+  const li = e.target.closest('li[data-i]'); const a = e.target.closest('[data-a]')?.dataset.a; if(!li||!a) return;
+  const i = +li.dataset.i, l = order.items[i];
+  if(a==='plus') l.qty++;
+  if(a==='minus'){ l.qty--; if(l.qty<=0) order.items.splice(i,1); }
+  if(a==='edit'){ openItem(allItems[l.key], i); return; }
+  save(); renderCart();
+});
+
+// ---------- Bestellart & Kunde ----------
+const CUST_FIELDS = [['#tableNo','table'],['#custPhone','phone'],['#custName','customer'],['#custStreet','street'],['#custStreet2','street2'],
+                     ['#custZip','zip'],['#custCity','city'],['#custNote','dnote'],['#orderNote','note']];
+function renderHead(){
+  document.querySelectorAll('#orderType button').forEach(b => b.classList.toggle('on', b.dataset.type===order.type));
+  $('#tableNo').classList.toggle('hidden', order.type!=='tisch');
+  $('#custBox').classList.toggle('hidden', order.type==='tisch');
+  $('#delivBox').classList.toggle('hidden', order.type!=='lieferung');
+  CUST_FIELDS.forEach(([sel,k]) => $(sel).value = order[k] || '');
+  renderCustInfo();
+}
+function renderCustInfo(){
+  const c = order.custInfo, el = $('#custInfo');
+  if(!c){ el.innerHTML = ''; return; }
+  el.innerHTML = `<span>Kd-Nr. ${esc(c.no)} · ${+c.orders||0} Bestellungen${+c.sum?` · ${eur(+c.sum)}`:''}${c.last?` · zuletzt ${esc(c.last)}`:''}</span>`
+    + (c.intern ? `<span class="intern">⚠ ${esc(c.intern)}</span>` : '')
+    + `<button type="button" class="link" id="custClear">Kunde lösen</button>`;
+}
+$('#orderType').addEventListener('click', e => { const b=e.target.closest('button'); if(!b) return; order.type=b.dataset.type; save(); renderHead(); });
+CUST_FIELDS.forEach(([sel,k]) => $(sel).addEventListener('input', e => {
+  order[k] = e.target.value;
+  if(k === 'phone' && order.custNo){ order.custNo = ''; order.custInfo = null; renderCustInfo(); }   // andere Nummer = anderer Kunde
+  save();
+}));
+// Kundensuche: Telefon oder Name tippen → Vorschläge
+let sugTimer = null, sugList = [];
+function showSug(q, anchor){
+  clearTimeout(sugTimer);
+  sugTimer = setTimeout(async () => {
+    sugList = q.trim().length >= 2 ? await Store.kSearch(q).catch(() => []) : [];
+    const box = $('#custSug');
+    if(!sugList.length){ box.classList.add('hidden'); return; }
+    box.innerHTML = sugList.map((c,i) => `<button type="button" data-i="${i}"><b>${esc(c.name)}</b> <span class="muted">${esc(c.phone)}</span><br>
+      <small>${esc([c.street, [c.zip, c.city].filter(Boolean).join(' ')].filter(Boolean).join(', '))}${+c.orders?` · ${c.orders}× bestellt`:''}</small></button>`).join('');
+    box.dataset.anchor = anchor;
+    box.classList.remove('hidden');
+  }, 120);
+}
+['#custPhone','#custName'].forEach(sel => {
+  $(sel).addEventListener('input', e => showSug(e.target.value, sel));
+  $(sel).addEventListener('focus', e => { if(!order.custNo && e.target.value) showSug(e.target.value, sel); });
+  $(sel).addEventListener('blur', () => setTimeout(() => $('#custSug').classList.add('hidden'), 200));
+  $(sel).addEventListener('keydown', e => { if(e.key === 'Enter' && sugList.length && !$('#custSug').classList.contains('hidden')){ e.preventDefault(); pickCustomer(sugList[0]); } });
+});
+$('#custSug').addEventListener('pointerdown', e => { const b = e.target.closest('button[data-i]'); if(!b) return; e.preventDefault(); pickCustomer(sugList[+b.dataset.i]); });
+function pickCustomer(c){
+  Object.assign(order, { custNo:c.no, customer:c.name, phone:c.phone, street:c.street, street2:c.street2, zip:c.zip, city:c.city, dnote:c.note,
+    custInfo:{ no:c.no, orders:c.orders, sum:c.sum, last:c.last, intern:c.intern } });
+  if(order.type === 'tisch') order.type = c.street ? 'lieferung' : 'abholung';
+  $('#custSug').classList.add('hidden'); save(); renderHead();
+  toast(`Kunde: ${c.name}`);
+}
+$('#custInfo').addEventListener('click', e => { if(e.target.id !== 'custClear') return;
+  Object.assign(order, { custNo:'', custInfo:null, customer:'', phone:'', street:'', street2:'', zip:'', city:'', dnote:'' }); save(); renderHead(); });
+
+$('#btnClear').onclick = () => { if(order.items.length && !confirm('Bestellung wirklich leeren?')) return; resetOrder(); };
+function resetOrder(){ order = Object.assign({ type:order.type }, JSON.parse(JSON.stringify(EMPTY))); save(); renderHead(); renderCart(); }
+function save(){ LS.set('order', order); }
+// Kundenzeilen für die Bons (ohne interne Notiz)
+function custLines(o){
+  if(o.type === 'tisch') return [];
+  const L = [];
+  if(o.customer) L.push(o.customer);
+  if(o.phone) L.push('Tel. ' + o.phone);
+  if(o.type === 'lieferung'){
+    if(o.street) L.push(o.street);
+    if(o.street2) L.push(o.street2);
+    const zc = [o.zip, o.city].filter(Boolean).join(' '); if(zc) L.push(zc);
+    if(o.address) L.push(o.address);   // ältere Bestellungen
+  }
+  if(o.dnote) L.push('Hinweis: ' + o.dnote);
+  return L;
+}
+
+// ---------- Drucken ----------
+const typeLabel = o => o.type==='tisch' ? `Tisch ${o.table||'–'}` : o.type==='abholung' ? 'ABHOLUNG' : 'LIEFERUNG';
+const fmtDate = d => d.toLocaleDateString('de-DE') + ' ' + d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
+
+function receiptHTML(o){
+  const d = new Date(o.time);
+  const rows = o.items.map(l => `<tr><td class="q">${l.qty}×</td><td>${l.nr?esc(l.nr)+' ':''}${esc(l.name)}${
+      l.opts.length?`<div class="opt">${l.opts.map(x=>esc(x.name)+(x.price?` (${x.price>0?'+':''}${eur(x.price)})`:'')).join('<br>')}</div>`:''}${
+      l.qty>1?`<div class="opt">à ${eur(l.unit)}</div>`:''}</td><td class="r">${eur(l.unit*l.qty)} ${l.tax===19?'B':'A'}</td></tr>`).join('');
+  const byTax = {};
+  o.items.forEach(l => byTax[l.tax] = (byTax[l.tax]||0) + l.unit*l.qty);
+  const sum = o.items.reduce((s,l)=>s+l.unit*l.qty,0);
+  const taxRows = Object.keys(byTax).sort().map(r => { const b=byTax[r], n=b/(1+r/100);
+    return `<tr class="small"><td>${r==19?'B':'A'} ${r}% MwSt</td><td class="r">Netto ${eur(n)}</td><td class="r">MwSt ${eur(b-n)}</td></tr>`; }).join('');
+  return `<div class="ticket receipt">
+    ${settings.showLogo?`<img class="logo" src="${esc(logoSrc())}" style="width:${+settings.logoWidth||35}mm" alt="">`:''}
+    <div class="c big">${esc(settings.name)}</div>
+    <div class="c">${esc(settings.addr1)}${settings.addr2?'<br>'+esc(settings.addr2):''}${settings.phone?'<br>Tel. '+esc(settings.phone):''}</div>
+    ${settings.taxId?`<div class="c small">St.-Nr.: ${esc(settings.taxId)}</div>`:''}
+    <div class="hr"></div>
+    <div><b>Rechnung Nr. ${o.no}</b> · ${typeLabel(o)}</div>
+    <div class="small">${fmtDate(d)}</div>
+    ${o.custLines&&o.custLines.length?`<div class="hr"></div><div class="cust">${o.type==='lieferung'?'<b>Lieferung an:</b><br>':''}${o.custLines.map(esc).join('<br>')}</div>`:''}
+    <div class="hr"></div>
+    <table>${rows}</table>
+    <div class="hr2"></div>
+    <table><tr class="tot"><td>SUMME</td><td class="r">${eur(sum)}</td></tr></table>
+    <div class="hr"></div>
+    <table>${taxRows}</table>
+    <div class="hr"></div>
+    <div class="c">${esc(settings.footer)}</div>
+  </div>`;
+}
+function kitchenHTML(o){
+  const d = new Date(o.time);
+  const items = o.items.filter(l => l.kitchen || !settings.kitchenCopyPerCategory);
+  if(!items.length) return '';
+  return `<div class="ticket kitchen ${settings.kitchenSize}">
+    <div class="hd">KÜCHE · #${o.no}</div>
+    <div class="c"><span class="inv">${esc(typeLabel(o))}</span></div>
+    <div class="c">${fmtDate(d)}</div>
+    ${o.custLines&&o.custLines.length?`<div class="cust">${o.custLines.map(esc).join('<br>')}</div>`:''}
+    <div class="hr2"></div>
+    ${items.map(l => `<div class="item">${l.qty}× ${l.nr?esc(l.nr)+' ':''}${esc(l.short||l.name)}
+       ${l.opts.filter(x=>!x.hideKitchen).map(x=>`<div class="opt">– ${esc(x.short||x.name)}</div>`).join('')}
+       ${l.note?`<div class="opt"><b>!! ${esc(l.note)}</b></div>`:''}</div>`).join('<div class="hr"></div>')}
+    ${o.note?`<div class="note">${esc(o.note)}</div>`:''}
+  </div>`;
+}
+// Jeder Zettel = eigener Druckauftrag → der Star-Treiber schneidet am Ende jedes Auftrags ab.
+let printing = false;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function printOne(html){
+  const pa = $('#print-area');
+  pa.style.setProperty('--pw', settings.paper==='58' ? '48mm' : '72mm');
+  pa.innerHTML = html;
+  const imgs = [...pa.querySelectorAll('img')].map(i => i.decode ? i.decode().catch(()=>{}) : Promise.resolve());
+  return Promise.all(imgs).then(() => sleep(60)).then(() => new Promise(res => {
+    let done = false; const fin = () => { if(!done){ done = true; res(); } };
+    window.addEventListener('afterprint', fin, { once:true });
+    window.print();            // Chrome/Edge: kehrt erst zurück, wenn der Auftrag abgeschickt ist
+    setTimeout(fin, 500);
+  }));
+}
+// Druckt die gewünschten Zettel einer Bestellung – jeder Zettel auf dem in den Einstellungen gewählten Drucker:
+//   'star'  = Druckertreiber (Star TSP100III per USB) über den Browser-Druck
+//   'epson' = Epson TM-T88 im WLAN, direkt per ePOS-Print (ohne Dialog)
+const printerFor = kind => kind === 'kitchen' ? settings.kitchenPrinter : settings.receiptPrinter;
+const printerName = p => p === 'epson' ? 'Epson (WLAN)' : 'Star (USB)';
+async function printJob(kind, o, printer){
+  if(printer === 'epson'){
+    const xml = kind === 'kitchen' ? EpsonEpos.kitchen(o, settings) : await EpsonEpos.receipt(o, settings, logoSrc());
+    if(!xml) return;
+    await EpsonEpos.send(settings.epsonIp, xml);
+  } else {
+    const html = kind === 'kitchen' ? kitchenHTML(o) : receiptHTML(o);
+    if(html) await printOne(html);
+  }
+}
+async function doPrint(o, kinds){
+  if(printing) return false;
+  printing = true; let allOk = true;
+  try {
+    for(let i = 0; i < kinds.length; i++){
+      const kind = kinds[i], printer = printerFor(kind), label = kind === 'kitchen' ? 'Küchenzettel' : 'Rechnung';
+      if(i && printer === 'star') await sleep(400);
+      try {
+        await printJob(kind, o, printer);
+        if(printer === 'epson') toast(`${label} → ${printerName(printer)} gedruckt`);
+      } catch(e) {
+        const other = printer === 'epson' ? 'star' : 'epson';
+        if(confirm(`${label} konnte nicht gedruckt werden:\n${e.message}\n\nStattdessen auf ${printerName(other)} drucken?`)
+           && (other === 'star' || settings.epsonIp)){
+          try { await printJob(kind, o, other); } catch(e2) { alert(e2.message); allOk = false; }
+        } else allOk = false;
+      }
+    }
+  } finally { printing = false; $('#print-area').innerHTML = ''; }
+  return allOk;
+}
+async function snapshot(){
+  if(!order.items.length){ toast('Die Bestellung ist leer.'); return null; }
+  if(order.type === 'lieferung' && !order.street && !confirm('Lieferung ohne Adresse drucken?')) return null;
+  if(!order._no){ order._no = await Store.nextNo(); save(); }
+  const o = Object.assign(JSON.parse(JSON.stringify(order)), { no: order._no, time: Date.now() });
+  o.custLines = custLines(o); delete o.custInfo;
+  return o;
+}
+async function archive(o){
+  try {
+    if(o.type !== 'tisch' && (o.customer || o.phone)){
+      const c = await Store.kUpsert({ no:o.custNo, name:o.customer, phone:o.phone, street:o.street, street2:o.street2, zip:o.zip, city:o.city, note:o.dnote },
+                                    o.items.reduce((s,l)=>s+l.unit*l.qty,0), !order._custCounted);
+      if(c && !order._custCounted){ order._custCounted = true; order.custNo = o.custNo = c.no; save(); }
+    }
+    await Store.archive(o);
+  } catch(e) { toast('Speichern fehlgeschlagen: ' + e.message); }
+}
+const run = kinds => async () => {
+  const o = await snapshot(); if(!o) return;
+  kinds = kinds.filter(k => k !== 'kitchen' || kitchenHTML(o));
+  if(!kinds.length) return toast('Keine Küchenartikel.');
+  await archive(o);
+  const ok = await doPrint(o, kinds);
+  if(ok && kinds.length > 1 && settings.clearAfterPrint){ resetOrder(); document.body.classList.remove('show-order'); }
+};
+$('#btnReceipt').onclick = run(['receipt']);
+$('#btnKitchen').onclick = run(['kitchen']);
+$('#btnBoth').onclick = run(['kitchen','receipt']);
+// ---------- Verlauf ----------
+let histCache = [];
+$('#btnHistory').onclick = async () => {
+  const list = histCache = await Store.history().catch(() => []);
+  const sum = list.reduce((s,o)=>s+o.items.reduce((a,l)=>a+l.unit*l.qty,0),0);
+  $('#histList').innerHTML = list.length ? list.slice().reverse().map(o => `<div class="hist"><div><b>#${o.no}</b> · ${esc(typeLabel(o))} · ${new Date(o.time).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})}<br>
+      <span class="muted">${o.items.map(l=>l.qty+'× '+esc(l.nr||l.name)).join(', ')}</span></div><b>${eur(o.items.reduce((a,l)=>a+l.unit*l.qty,0))}</b>
+      <button type="button" data-no="${o.no}" data-k="r">Rechnung</button><button type="button" data-no="${o.no}" data-k="k">Küche</button></div>`).join('')
+      + `<p><b>Gesamt heute: ${eur(sum)}</b> (${list.length} Bestellungen)</p>` : '<p class="muted">Heute noch keine Bestellungen gedruckt.</p>';
+  $('#histDialog').showModal();
+};
+$('#histList').addEventListener('click', e => {
+  const b = e.target.closest('button[data-no]'); if(!b) return;
+  const o = histCache.find(x => x.no===+b.dataset.no);
+  $('#histDialog').close(); doPrint(o, [b.dataset.k==='r' ? 'receipt' : 'kitchen']);
+});
+
+// ---------- Anrufe (FRITZ!Box über den Server) ----------
+function showCall(call){
+  const box = $('#calls'), c = (call.customers || [])[0];
+  const el = document.createElement('div'); el.className = 'call';
+  const t = new Date(call.time).toLocaleTimeString('de-DE', { hour:'2-digit', minute:'2-digit' });
+  el.innerHTML = `<div class="call-h">📞 Anruf ${esc(t)} <button type="button" class="x" title="Schließen">×</button></div>
+    <div class="call-no">${esc(call.number || 'Nummer unterdrückt')}</div>` + (c
+      ? `<div class="call-name">${esc(c.name)}</div><div class="muted">${esc([c.street, [c.zip, c.city].filter(Boolean).join(' ')].filter(Boolean).join(', '))}</div>
+         <div class="muted">${+c.orders ? `${c.orders}× bestellt` : 'noch keine Bestellung'}${c.last ? ` · zuletzt ${esc(c.last)}` : ''}</div>
+         ${c.intern ? `<div class="intern">⚠ ${esc(c.intern)}</div>` : ''}
+         ${call.customers.length > 1 ? `<div class="muted">+ ${call.customers.length - 1} weitere mit dieser Nummer</div>` : ''}
+         <div class="call-a"><button type="button" class="primary" data-a="take">Übernehmen</button></div>`
+      : `<div class="muted">Unbekannter Kunde</div>${call.number ? `<div class="call-a"><button type="button" class="primary" data-a="new">Neuer Kunde mit Nummer</button></div>` : ''}`);
+  el.addEventListener('click', e => {
+    const a = e.target.closest('[data-a]')?.dataset.a;
+    if(e.target.classList.contains('x')){ el.remove(); return; }
+    if(!a) return;
+    if(order.items.length && (order.custNo || order.phone) && !confirm('Die offene Bestellung gehört zu einem anderen Kunden. Trotzdem übernehmen?')) return;
+    if(a === 'take') pickCustomer(c);
+    if(a === 'new'){ Object.assign(order, { custNo:'', custInfo:null, customer:'', phone:call.number, street:'', street2:'', zip:'', city:'', dnote:'' });
+      if(order.type === 'tisch') order.type = 'abholung'; save(); renderHead(); $('#custName').focus(); }
+    el.remove();
+  });
+  box.prepend(el);
+  while(box.children.length > 3) box.lastChild.remove();
+  setTimeout(() => el.remove(), 5 * 60 * 1000);
+  try { navigator.vibrate && navigator.vibrate(200); } catch {}
+}
+$('#btnCallTest').onclick = async () => {
+  if(Store.mode !== 'server') return alert('Die Anrufererkennung funktioniert nur mit dem Kassen-Server (start-server.bat).');
+  $('#setDialog').close(); await Store.callTest($('#callTestNo').value || '04164 5726');
+};
+
+// ---------- Einstellungen ----------
+let shownNextNo = null;
+$('#btnSettings').onclick = async () => {
+  const fresh = await Store.getSettings().catch(() => ({}));
+  if(fresh.nextNo) settings.nextNo = fresh.nextNo;
+  shownNextNo = String(settings.nextNo);
+  $('#custCount').textContent = (await Store.kCount().catch(() => 0)).toLocaleString('de-DE') + ' Kunden gespeichert';
+  Store.info().then(i => $('#phoneUrl').innerHTML = i && i.urls.length ? `📱 Am iPhone in Safari öffnen: <b>${i.urls.map(esc).join(' oder ')}</b>` : '').catch(() => {});
+  Store.callStatus().then(c => $('#callStatus').textContent = 'Status: ' + c.status).catch(() => {});
+  $('#modeInfo').textContent = Store.mode === 'server' ? '🟢 Server-Modus: Daten werden mit allen Geräten geteilt.' : '⚪ Lokal: Daten nur in diesem Browser.';
+  const f = $('#setForm');
+  Object.entries(settings).forEach(([k,v]) => { const el=f.elements[k]; if(!el) return; if(el.type==='checkbox') el.checked=!!v; else el.value=v; });
+  $('#logoPreview').src = logoSrc();
+  $('#setDialog').showModal();
+};
+$('#logoFile').addEventListener('change', e => {
+  const f = e.target.files[0]; if(!f) return;
+  const img = new Image();
+  img.onload = () => {   // auf Bonbreite verkleinern und in Schwarz-Weiß umwandeln (Thermodruck)
+    const w = Math.min(576, img.width), h = Math.round(img.height * w / img.width);
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0,0,w,h); x.drawImage(img, 0, 0, w, h);
+    const d = x.getImageData(0,0,w,h);
+    for(let i = 0; i < d.data.length; i += 4){
+      const a = d.data[i+3]/255, l = (0.299*d.data[i] + 0.587*d.data[i+1] + 0.114*d.data[i+2])*a + 255*(1-a);
+      const v = l < 170 ? 0 : 255; d.data[i] = d.data[i+1] = d.data[i+2] = v; d.data[i+3] = 255;
+    }
+    x.putImageData(d, 0, 0);
+    const url = c.toDataURL('image/png');
+    Store.saveLogo(url).then(() => { logoUrl = url; $('#logoPreview').src = url; toast('Logo übernommen'); }).catch(() => toast('Logo ist zu groß.'));
+    URL.revokeObjectURL(img.src);
+  };
+  img.src = URL.createObjectURL(f);
+  e.target.value = '';
+});
+$('#logoReset').onclick = () => Store.saveLogo(null).then(() => { logoUrl = null; $('#logoPreview').src = DEFAULT_LOGO; toast('Standard-Logo'); });
+$('#custFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; if(!f) return; e.target.value = '';
+  if(!confirm(`Kundendatei „${f.name}“ importieren? Die gespeicherten Kunden werden ersetzt.`)) return;
+  try { const n = await Store.kImport(await f.arrayBuffer()); $('#custCount').textContent = n.toLocaleString('de-DE') + ' Kunden gespeichert'; toast(n + ' Kunden importiert'); }
+  catch(err) { alert('Import fehlgeschlagen: ' + err.message); }
+});
+$('#custExport').onclick = async () => {
+  const csv = await Store.kExport();
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type:'text/csv;charset=utf-8' }));
+  a.download = `Kunden_${today()}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+};
+$('#setDialog').addEventListener('close', () => {
+  if($('#setDialog').returnValue !== 'ok') return;
+  const f = $('#setForm');
+  Object.keys(defaults).forEach(k => { const el=f.elements[k]; if(!el) return; settings[k] = el.type==='checkbox' ? el.checked : (k==='nextNo' ? Math.max(1, +el.value||1) : el.value); });
+  const payload = Object.assign({}, settings);
+  if(String(settings.nextNo) === shownNextNo) delete payload.nextNo;   // Zähler nicht versehentlich zurücksetzen
+  Store.saveSettings(payload).then(() => toast('Gespeichert')).catch(e => alert('Nicht gespeichert: ' + e.message));
+  applyBrand();
+});
+$('#btnEpsonFind').onclick = async () => {
+  const st = $('#epsonStatus');
+  if(Store.mode !== 'server'){ st.textContent = 'Die Suche funktioniert nur mit dem Kassen-Server. Bitte IP vom Statusbogen eintragen.'; return; }
+  st.textContent = 'Suche im Netzwerk … (bis zu 30 Sekunden)';
+  try {
+    const list = await Store.findEpson();
+    if(!list.length){ st.textContent = '✗ Kein Bondrucker gefunden. Epson eingeschaltet und im selben Netzwerk?'; return; }
+    $('#setForm').elements.epsonIp.value = list[0].ip;
+    st.textContent = `✓ Gefunden: ${list[0].model} unter ${list[0].ip}` + (list.length > 1 ? ` (weitere: ${list.slice(1).map(x => x.ip).join(', ')})` : '') + ' – jetzt testen & speichern.';
+  } catch(e) { st.textContent = '✗ ' + e.message; }
+};
+$('#btnEpsonTest').onclick = async () => {
+  const ip = $('#setForm').elements.epsonIp.value.trim();
+  const st = $('#epsonStatus'); st.textContent = 'Verbinde …';
+  try {
+    const xml = '<epos-print xmlns="http://www.epson-pos.com/schemas/2011/03/epos-print"><text lang="en"/><text align="center"/><text width="2" height="2"/><text>Verbindung OK&#10;</text><text width="1" height="1"/><text>Umlaute: ÄÖÜ äöü ß&#10;</text><text>' + new Date().toLocaleString('de-DE') + '&#10;</text><feed line="2"/><cut type="feed"/></epos-print>';
+    await EpsonEpos.send(ip, xml); st.textContent = '✓ Drucker erreichbar, Testzettel gedruckt.';
+  } catch(e) { st.textContent = '✗ ' + e.message; }
+};
+$('#btnTestPrint').onclick = () => {
+  const o = { no: 0, time: Date.now(), type:'tisch', table:'TEST', note:'Testdruck', customer:'',
+    items:[{ nr:'00', name:'Testgericht mit Umlauten ÄÖÜß', unit:9.5, qty:2, tax:7, kitchen:true, opts:[{name:'Option A',price:1}], note:'scharf' },
+           { nr:'', name:'Getränk', unit:3, qty:1, tax:19, kitchen:false, opts:[], note:'' }] };
+  doPrint(o, ['kitchen','receipt']);
+};
+function applyBrand(){ $('#brandName').textContent = settings.name; document.title = settings.name + ' – Kasse'; }
+
+function toast(t){ const el=$('#toast'); el.textContent=t; el.classList.add('show'); clearTimeout(toast._t); toast._t=setTimeout(()=>el.classList.remove('show'),1600); }
+
+(async () => {
+  await Store.init();
+  Object.assign(settings, await Store.getSettings().catch(() => ({})));
+  logoUrl = await Store.getLogo().catch(() => null);
+  applyBrand(); renderCategories(); renderDishes(); renderHead(); renderCart();
+  document.body.classList.toggle('server-mode', Store.mode === 'server');
+  Store.onCall(showCall);
+// Erster Start: Küchenzettel geht auf den Epson, aber noch keine IP → Einstellungen öffnen
+if([settings.kitchenPrinter, settings.receiptPrinter].includes('epson') && !settings.epsonIp){
+  await $('#btnSettings').onclick();
+  $('#epsonStatus').textContent = '← Bitte die IP-Adresse des Epson TM-T88VI eintragen (Küchenzettel).';
+  $('#setForm').elements.epsonIp.focus();
+}
+})();
+})();

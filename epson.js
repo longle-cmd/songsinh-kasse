@@ -1,0 +1,160 @@
+/* Direktdruck auf Epson TM-T88 (V/VI, WLAN/LAN) über die eingebaute ePOS-Print-Schnittstelle.
+   Kein Treiber, kein Druckdialog: die App schickt den Bon per HTTP direkt an die IP des Druckers.
+   Voraussetzung: im Drucker (Web-Konfiguration, http://<IP>) ist „ePOS-Print“ aktiviert. */
+window.EpsonEpos = (() => {
+'use strict';
+const xesc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
+// Epson-Zeichensatz kennt das €-Zeichen nicht sicher → „EUR“; typografische Zeichen vereinfachen
+const clean = s => String(s ?? '').replace(/€/g, 'EUR').replace(/[„“”]/g, '"').replace(/[‚‘’]/g, "'").replace(/[–—]/g, '-').replace(/×/g, 'x').replace(/·/g, '-').replace(/…/g, '...');
+const money = n => n.toFixed(2).replace('.', ',');
+
+/* ---------- kleiner ePOS-XML-Builder ---------- */
+class B {
+  constructor(cols){ this.cols = cols; this.x = ['<text lang="en"/><text smooth="true"/>']; }
+  style({ align='left', w=1, h=1, bold=false, rev=false } = {}){
+    this.x.push(`<text align="${align}"/><text width="${w}" height="${h}"/><text em="${bold}"/><text reverse="${rev}"/>`); return this;
+  }
+  text(s){ this.x.push(`<text>${xesc(clean(s))}&#10;</text>`); return this; }
+  line(ch='-'){ return this.style().text(ch.repeat(this.cols)); }
+  feed(n=1){ this.x.push(`<feed line="${n}"/>`); return this; }
+  image(img){ if(img) this.x.push(`<text align="center"/><image width="${img.w}" height="${img.h}" color="color_1" mode="mono">${img.data}</image>`); return this; }
+  cut(){ this.x.push('<feed line="2"/><cut type="feed"/>'); return this; }
+  xml(){ return '<epos-print xmlns="http://www.epson-pos.com/schemas/2011/03/epos-print">' + this.x.join('') + '</epos-print>'; }
+}
+// Zeilenumbruch auf n Zeichen
+function wrap(s, n){
+  const out = []; let cur = '';
+  clean(s).split(/\s+/).forEach(w => {
+    while(w.length > n){ if(cur){ out.push(cur); cur=''; } out.push(w.slice(0, n)); w = w.slice(n); }
+    if(!cur) cur = w; else if((cur + ' ' + w).length <= n) cur += ' ' + w; else { out.push(cur); cur = w; }
+  });
+  if(cur) out.push(cur);
+  return out.length ? out : [''];
+}
+// links Text (umbrechend), rechts Betrag in der ersten Zeile
+function lr(b, left, right, indent = ''){
+  const rw = right.length, lines = wrap(left, b.cols - rw - 1 - indent.length);
+  lines.forEach((l, i) => {
+    const s = indent + l;
+    b.text(i === 0 && right ? s + ' '.repeat(Math.max(1, b.cols - s.length - rw)) + right : s);
+  });
+}
+
+/* ---------- Logo → 1-Bit-Raster (Base64) ---------- */
+let logoCache = { src:null, w:0, img:null };
+function loadLogo(src, widthDots){
+  if(logoCache.src === src && logoCache.w === widthDots) return Promise.resolve(logoCache.img);
+  return new Promise(res => {
+    const im = new Image();
+    im.onload = () => { try {
+      const w = Math.min(widthDots, 512) & ~7, h = Math.round(im.height * w / im.width);
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0,0,w,h); x.drawImage(im, 0, 0, w, h);
+      const d = x.getImageData(0, 0, w, h).data, bpr = w / 8, bytes = new Uint8Array(bpr * h);
+      for(let y = 0; y < h; y++) for(let xx = 0; xx < w; xx++){
+        const i = (y*w + xx) * 4, a = d[i+3]/255, l = (0.299*d[i] + 0.587*d[i+1] + 0.114*d[i+2])*a + 255*(1-a);
+        if(l < 128) bytes[y*bpr + (xx>>3)] |= 0x80 >> (xx & 7);
+      }
+      let bin = ''; bytes.forEach(v => bin += String.fromCharCode(v));
+      logoCache = { src, w:widthDots, img:{ w, h, data: btoa(bin) } };
+      res(logoCache.img);
+    } catch(e) { console.warn('Logo nicht verwendbar:', e); res(null); } };
+    im.onerror = () => res(null);
+    im.src = src;
+  });
+}
+
+/* ---------- Bons ---------- */
+const typeLabel = o => o.type==='tisch' ? `Tisch ${o.table||'-'}` : o.type==='abholung' ? 'ABHOLUNG' : 'LIEFERUNG';
+const fmtDate = d => d.toLocaleDateString('de-DE') + ' ' + d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
+
+async function receipt(o, S, logoSrc){
+  const b = new B(+S.epsonCols || 42);
+  if(S.showLogo) b.image(await loadLogo(logoSrc, Math.round((+S.logoWidth || 35) * 7.1)));  // 180 dpi ≈ 7,1 Punkte/mm
+  b.style({ align:'center', w:2, h:2, bold:true });
+  wrap(S.name, Math.floor(b.cols/2)).forEach(l => b.text(l));
+  b.style({ align:'center' });
+  [S.addr1, S.addr2, S.phone && 'Tel. ' + S.phone, S.taxId && 'St.-Nr.: ' + S.taxId].filter(Boolean).forEach(l => b.text(l));
+  b.line();
+  b.style({ bold:true }).text(`Rechnung Nr. ${o.no} - ${typeLabel(o)}`);
+  b.style().text(fmtDate(new Date(o.time)));
+  const cl = o.custLines || [o.customer, o.type === 'lieferung' && o.address].filter(Boolean);
+  if(cl.length){ b.line(); if(o.type === 'lieferung') b.style({ bold:true }).text('Lieferung an:'); b.style(); cl.forEach(l => wrap(l, b.cols).forEach(t => b.text(t))); }
+  b.line();
+  o.items.forEach(l => {
+    lr(b, `${l.qty}x ${l.nr ? l.nr + ' ' : ''}${l.name}`, `${money(l.unit*l.qty)} ${l.tax===19?'B':'A'}`);
+    l.opts.forEach(x => lr(b, x.name + (x.price ? ` (${x.price>0?'+':''}${money(x.price)})` : ''), '', '    '));
+    if(l.qty > 1) b.text(`    a ${money(l.unit)}`);
+  });
+  b.line('=');
+  const sum = o.items.reduce((s,l)=>s+l.unit*l.qty, 0);
+  b.style({ w:2, h:2, bold:true });
+  const half = Math.floor(b.cols/2), st = 'SUMME', amt = money(sum) + ' EUR';
+  b.text(st + ' '.repeat(Math.max(1, half - st.length - amt.length)) + amt);
+  b.line();
+  const byTax = {}; o.items.forEach(l => byTax[l.tax] = (byTax[l.tax]||0) + l.unit*l.qty);
+  Object.keys(byTax).sort().forEach(r => { const br = byTax[r], n = br/(1+r/100);
+    lr(b, `${r==19?'B':'A'} ${r}% MwSt`, `Netto ${money(n)}  MwSt ${money(br-n)}`); });
+  b.line();
+  b.style({ align:'center' }); wrap(S.footer, b.cols).forEach(l => b.text(l));
+  return b.cut().xml();
+}
+
+function kitchen(o, S){
+  const items = o.items.filter(l => l.kitchen || !S.kitchenCopyPerCategory);
+  if(!items.length) return null;
+  const b = new B(+S.epsonCols || 42);
+  const size = S.kitchenSize === 'xl' ? { w:2, h:2 } : S.kitchenSize === 'large' ? { w:1, h:2 } : { w:1, h:1 };
+  const cols = Math.floor(b.cols / size.w);
+  b.style({ align:'center', w:2, h:2, bold:true }).text(`KÜCHE #${o.no}`);
+  b.style({ align:'center', w:2, h:1, bold:true, rev:true }).text(` ${typeLabel(o)} `);
+  b.style({ align:'center' }).text(fmtDate(new Date(o.time)));
+  const cl = o.custLines || [o.customer, o.type === 'lieferung' && o.address].filter(Boolean);
+  if(cl.length){ b.line(); b.style({ bold:true }); cl.forEach(l => wrap(l, b.cols).forEach(t => b.text(t))); }
+  b.line('=');
+  items.forEach((l, i) => {
+    if(i) b.line();
+    b.style({ ...size, bold:true });
+    wrap(`${l.qty}x ${l.nr ? l.nr + ' ' : ''}${l.name}`, cols).forEach(t => b.text(t));
+    b.style({ w:1, h: size.h });
+    l.opts.filter(x => !x.hideKitchen).forEach(x => wrap('  - ' + (x.short || x.name), b.cols).forEach(t => b.text(t)));
+    if(l.note){ b.style({ w:1, h:size.h, bold:true, rev:true }); wrap(' !! ' + l.note + ' ', b.cols).forEach(t => b.text(t)); }
+  });
+  if(o.note){ b.line('='); b.style({ ...size, bold:true }); wrap(o.note, cols).forEach(t => b.text(t)); }
+  return b.cut().xml();
+}
+
+/* ---------- Senden ---------- */
+async function send(ip, xml, timeoutMs = 10000){
+  if(!ip) throw new Error('Keine IP-Adresse für den Epson-Drucker eingetragen (Einstellungen).');
+  const host = ip.replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+  // https-Seite (z. B. iPhone über Internet-Adresse) → Drucker muss verschlüsselt angesprochen werden
+  const proto = /^https:/i.test(ip) ? 'https' : /^http:/i.test(ip) ? 'http' : (location.protocol === 'https:' ? 'https' : 'http');
+  const url = `${proto}://${host}/cgi-bin/epos/service.cgi?devid=local_printer&timeout=${timeoutMs}`;
+  const body = '<?xml version="1.0" encoding="utf-8"?><s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body>'
+             + xml + '</s:Body></s:Envelope>';
+  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), timeoutMs + 3000);
+  let res;
+  try {
+    res = await fetch(url, { method:'POST', body, signal: ctl.signal,
+      headers: { 'Content-Type':'text/xml; charset=utf-8', 'If-Modified-Since':'Thu, 01 Jan 1970 00:00:00 GMT', 'SOAPAction':'""' } });
+  } catch(e) {
+    if(proto === 'https') throw new Error(`Epson unter ${host} nicht erreichbar. Gleiches WLAN? Falls ja: Dem Drucker-Zertifikat wird noch nicht vertraut. Siehe Anleitung „iPhone ohne PC“, Schritt Zertifikat.`);
+    throw new Error(`Epson-Drucker unter ${host} nicht erreichbar. Gleiches WLAN? IP richtig? ePOS-Print aktiviert?`);
+  } finally { clearTimeout(t); }
+  const txt = await res.text();
+  const m = txt.match(/<response[^>]*>/);
+  if(!m) throw new Error(`Unerwartete Antwort vom Drucker (HTTP ${res.status}).`);
+  const ok = /success="true"/.test(m[0]);
+  if(!ok){
+    const code = (m[0].match(/code="([^"]*)"/) || [])[1] || '';
+    const hint = { EPTR_COVER_OPEN:'Deckel offen', EPTR_REC_EMPTY:'Papier leer', EX_TIMEOUT:'Zeitüberschreitung',
+                   EPTR_AUTOMATICAL:'Fehler (z. B. Papierstau)', EPTR_CUTTER:'Abschneider-Fehler', DeviceNotFound:'Gerät „local_printer“ nicht gefunden',
+                   EX_BADPORT:'Drucker belegt / nicht verbunden', EPTR_MECHANICAL:'Mechanischer Fehler' }[code] || code || 'unbekannt';
+    throw new Error('Epson meldet: ' + hint);
+  }
+  return true;
+}
+
+return { receipt, kitchen, send };
+})();

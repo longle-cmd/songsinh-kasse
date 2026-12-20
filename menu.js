@@ -2278,6 +2278,40 @@ window.MENU = {
      "price": 1.0
     }
    ]
+  },
+  {
+   "id": "lieferkosten",
+   "name": "Lieferkosten",
+   "tax": 7,
+   "kitchen": false,
+   "info": "Nummer eintippen: 1500 = 1,50 € … 3500 = 3,50 €",
+   "items": [
+    {
+     "nr": "1500",
+     "name": "Lieferkosten",
+     "price": 1.5
+    },
+    {
+     "nr": "2000",
+     "name": "Lieferkosten",
+     "price": 2.0
+    },
+    {
+     "nr": "2500",
+     "name": "Lieferkosten",
+     "price": 2.5
+    },
+    {
+     "nr": "3000",
+     "name": "Lieferkosten",
+     "price": 3.0
+    },
+    {
+     "nr": "3500",
+     "name": "Lieferkosten",
+     "price": 3.5
+    }
+   ]
   }
  ],
  "legend": "Kennzeichnung: 1 Geschmacksverstärker · 2 Süßungsmittel · 3 Farbstoff · 4 koffeinhaltig · 5 Antioxidationsmittel · 6 Konservierungsstoff · 7 Weizenmehl · 8 Soja · K Kuhmilch · Allergene: B Krebstiere · C Eier · D Fisch · E Erdnüsse · H Schalenfrüchte"

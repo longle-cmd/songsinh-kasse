@@ -2184,6 +2184,12 @@ window.MENU = {
    "tax": 7,
    "items": [
     {
+     "nr": "200",
+     "name": "Extra Reis",
+     "price": 3.0,
+     "short": "EXTRA REIS"
+    },
+    {
      "nr": "201",
      "name": "Gebratene Nudeln statt Reis",
      "short": "STATT REIS: GEBR. NUDELN",
@@ -2286,14 +2292,9 @@ window.MENU = {
        ]
       }
      ]
-    },
-    {
-     "nr": "",
-     "name": "Portion Reis",
-     "price": 3.0
     }
    ],
-   "info": "201 Nudeln statt Reis · 202 gebr. Reis statt Reis · 300 Sauce · 400 Ente · 403 Huhn · 500 Dip"
+   "info": "200 Extra Reis · 201 Nudeln statt Reis · 202 gebr. Reis statt Reis · 300 Sauce · 400 Ente · 403 Huhn · 500 Dip"
   },
   {
    "id": "lieferkosten",

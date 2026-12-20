@@ -2184,63 +2184,60 @@ window.MENU = {
    "tax": 7,
    "items": [
     {
-     "nr": "",
-     "name": "Sauce nach Wahl",
-     "price": 4.0,
-     "groups": [
-      {
-       "name": "Sauce",
-       "choices": [
-        {
-         "name": "Currysauce"
-        },
-        {
-         "name": "Erdnusssauce"
-        },
-        {
-         "name": "Erdnuss-Currysauce"
-        },
-        {
-         "name": "Rahmsauce"
-        },
-        {
-         "name": "Thai-Currysauce"
-        }
-       ]
-      }
-     ]
+     "nr": "201",
+     "name": "Gebratene Nudeln statt Reis",
+     "short": "STATT REIS: GEBR. NUDELN",
+     "price": 3.0
     },
     {
-     "nr": "",
-     "name": "Pikante oder süß-saure Sauce",
+     "nr": "202",
+     "name": "Gebratener Reis statt Reis",
+     "short": "STATT REIS: GEBR. REIS",
+     "price": 3.0
+    },
+    {
+     "nr": "300",
+     "name": "Sauce extra",
      "price": 3.5,
      "groups": [
       {
        "name": "Sauce",
        "choices": [
         {
-         "name": "pikant"
+         "name": "Currysauce",
+         "price": 0.5
         },
         {
-         "name": "süß-sauer"
+         "name": "Erdnusssauce",
+         "price": 0.5
+        },
+        {
+         "name": "Erdnuss-Currysauce",
+         "price": 0.5
+        },
+        {
+         "name": "Rahmsauce",
+         "price": 0.5
+        },
+        {
+         "name": "Thai-Currysauce",
+         "price": 0.5
+        },
+        {
+         "name": "pikant",
+         "price": 0
+        },
+        {
+         "name": "süß-sauer",
+         "price": 0
         }
        ]
       }
      ]
     },
     {
-     "nr": "",
-     "name": "Portion Reis",
-     "price": 3.0
-    },
-    {
-     "nr": "",
-     "name": "Portion Hühnerfleisch",
-     "price": 7.0
-    },
-    {
-     "nr": "",
-     "name": "Knusprige Ente",
+     "nr": "400",
+     "name": "Ente extra",
      "price": 10.0,
      "groups": [
       {
@@ -2260,24 +2257,43 @@ window.MENU = {
         }
        ]
       }
+     ],
+     "short": "ENTE EXTRA"
+    },
+    {
+     "nr": "403",
+     "name": "Huhn extra",
+     "price": 7.0,
+     "short": "HUHN EXTRA"
+    },
+    {
+     "nr": "500",
+     "name": "Dip extra",
+     "price": 1.0,
+     "groups": [
+      {
+       "name": "Dip",
+       "choices": [
+        {
+         "name": "Süß-Sauer-Dip"
+        },
+        {
+         "name": "Sojasauce"
+        },
+        {
+         "name": "Sambal Oelek"
+        }
+       ]
+      }
      ]
     },
     {
      "nr": "",
-     "name": "Süß-Sauer-Dip extra",
-     "price": 1.0
-    },
-    {
-     "nr": "",
-     "name": "Sojasauce extra",
-     "price": 1.0
-    },
-    {
-     "nr": "",
-     "name": "Sambal Oelek extra",
-     "price": 1.0
+     "name": "Portion Reis",
+     "price": 3.0
     }
-   ]
+   ],
+   "info": "201 Nudeln statt Reis · 202 gebr. Reis statt Reis · 300 Sauce · 400 Ente · 403 Huhn · 500 Dip"
   },
   {
    "id": "lieferkosten",

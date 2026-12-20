@@ -71,7 +71,7 @@
       <input id="optNote" placeholder="z. B. ohne Zwiebeln, extra scharf">
     </label>
     <div class="dlg-actions">
-      <div class="qty"><button type="button" id="optMinus">−</button><span id="optQty">1</span><button type="button" id="optPlus">+</button></div>
+      <div class="qty"><button type="button" id="optMinus">−</button><input id="optQty" type="number" inputmode="numeric" min="1" max="99" value="1" aria-label="Menge"><button type="button" id="optPlus">+</button></div>
       <button value="cancel" class="ghost" formnovalidate>Abbrechen</button>
       <button value="ok" class="primary" id="optOk">Hinzufügen</button>
     </div>

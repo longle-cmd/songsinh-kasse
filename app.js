@@ -22,6 +22,8 @@ const today = () => { const d = new Date(); return new Date(d - d.getTimezoneOff
 
 // ---------- Menü vorbereiten ----------
 const allItems = [];
+// Artikelnummer vergleichen ohne Punkt/Leerzeichen: „s7“ = „S.7“, „d2“ = „D.2“
+const nrKey = v => String(v||'').toLowerCase().replace(/[\s.]/g, '');
 M.categories.forEach(cat => cat.items.forEach(it => { it._cat = cat; allItems.push(it); }));
 const groupsOf = it => (it.groups || []).map(g => typeof g === 'string' ? Object.assign({id:g}, M.groups[g]) : g).filter(g => g && g.choices);
 
@@ -47,7 +49,7 @@ function renderDishes(){
   const cats = M.categories.filter(c => !activeCat || c.id === activeCat);
   let html = '';
   cats.forEach(c => {
-    const items = c.items.filter(it => !q || String(it.nr||'').toLowerCase()===q || String(it.nr||'').toLowerCase().startsWith(q) || it.name.toLowerCase().includes(q));
+    const items = c.items.filter(it => !q || nrKey(it.nr)===nrKey(q) || (nrKey(q) && nrKey(it.nr).startsWith(nrKey(q))) || it.name.toLowerCase().includes(q));
     if(!items.length) return;
     html += `<h3>${esc(c.name)}</h3>` + items.map(it => `<button class="dish" data-id="${allItems.indexOf(it)}">
       ${it.nr?`<span class="nr">${esc(it.nr)}</span>`:''}<span class="nm">${esc(it.name)}</span>${it.spicy?`<span class="sp">🌶 ${esc(it.spicy)}</span>`:''}<span class="pr">${priceLabel(it)}</span></button>`).join('');
@@ -59,23 +61,23 @@ $('#search').addEventListener('keydown', e => {
   if(e.key !== 'Enter') return;
   e.preventDefault();
   const q = e.target.value.trim().toLowerCase();
-  const hit = allItems.find(it => String(it.nr||'').toLowerCase() === q) || (document.querySelectorAll('.dish').length===1 && allItems[+$('.dish').dataset.id]);
-  if(hit){ e.target.value=''; renderDishes(); setTimeout(() => openItem(hit), 0); }
+  const hit = (nrKey(q) && allItems.find(it => nrKey(it.nr) === nrKey(q))) || (document.querySelectorAll('.dish').length===1 && allItems[+$('.dish').dataset.id]);
+  if(hit){ e.target.value=''; renderDishes(); setTimeout(() => openItem(hit, null, true), 0); }   // per Nummer → Menge abfragen
 });
 $('#dishes').addEventListener('click', e => { const b = e.target.closest('.dish'); if(b) openItem(allItems[+b.dataset.id]); });
 
 // ---------- Optionen-Dialog ----------
 let current = null, curQty = 1;
-function openItem(it, editIndex = null){
+function openItem(it, editIndex = null, askQty = false){
   const gs = groupsOf(it);
   const existing = editIndex != null ? order.items[editIndex] : null;
-  if(existing == null && !gs.some(g => g.type !== 'multi')){ addLine(it, [], '', 1); return; }  // nur optionale Wünsche → direkt hinzufügen (Zeile antippen zum Ändern)
+  if(existing == null && !askQty && !gs.some(g => g.type !== 'multi')){ addLine(it, [], '', 1); return; }  // nur optionale Wünsche → direkt hinzufügen (Zeile antippen zum Ändern)
   current = { it, gs, editIndex };
   curQty = existing ? existing.qty : 1;
   $('#optTitle').textContent = (it.nr ? it.nr + '. ' : '') + it.name;
   $('#optDesc').textContent = it.desc || '';
   $('#optNote').value = existing ? existing.note : '';
-  $('#optQty').textContent = curQty;
+  $('#optQty').value = curQty;
   $('#optGroups').innerHTML = gs.map((g, gi) => {
     const multi = g.type === 'multi';
     const req = !multi && g.required !== false;
@@ -88,17 +90,20 @@ function openItem(it, editIndex = null){
   }).join('');
   $('#optOk').textContent = existing ? 'Übernehmen' : 'Hinzufügen';
   $('#optDialog').showModal();
+  if(askQty) setTimeout(() => { $('#optQty').focus(); $('#optQty').select(); }, 0);
 }
 $('#optForm').addEventListener('keydown', e => {
   if(e.key === 'Enter' && e.target.tagName !== 'BUTTON'){ e.preventDefault(); $('#optOk').click(); }
 });
-$('#optMinus').onclick = () => { curQty = Math.max(1, curQty-1); $('#optQty').textContent = curQty; };
-$('#optPlus').onclick = () => { curQty++; $('#optQty').textContent = curQty; };
+const readQty = () => Math.min(99, Math.max(1, parseInt($('#optQty').value) || 1));
+$('#optMinus').onclick = () => { $('#optQty').value = Math.max(1, readQty()-1); };
+$('#optPlus').onclick = () => { $('#optQty').value = Math.min(99, readQty()+1); };
 $('#optDialog').addEventListener('close', () => {
   if($('#optDialog').returnValue !== 'ok' || !current) { current = null; return; }
   const opts = [];
   current.gs.forEach((g, gi) => document.querySelectorAll(`#optGroups input[name="g${gi}"]:checked`).forEach(inp => opts.push({ g:gi, c:+inp.value })));
   const note = $('#optNote').value.trim();
+  curQty = readQty();
   if(current.editIndex != null){
     const l = order.items[current.editIndex];
     Object.assign(l, buildLine(current.it, opts, note, curQty));
@@ -227,7 +232,7 @@ const fmtDate = d => d.toLocaleDateString('de-DE') + ' ' + d.toLocaleTimeString(
 
 function receiptHTML(o){
   const d = new Date(o.time);
-  const rows = o.items.map(l => `<tr><td class="q">${l.qty}×</td><td>${l.nr?esc(l.nr)+' ':''}${esc(l.name)}${
+  const rows = o.items.map(l => `<tr><td class="q"><b>${l.qty}×</b></td><td>${l.nr?'<b>'+esc(l.nr)+'</b> ':''}${esc(l.name)}${
       l.opts.length?`<div class="opt">${l.opts.map(x=>esc(x.name)+(x.price?` (${x.price>0?'+':''}${eur(x.price)})`:'')).join('<br>')}</div>`:''}${
       l.qty>1?`<div class="opt">à ${eur(l.unit)}</div>`:''}</td><td class="r">${eur(l.unit*l.qty)} ${l.tax===19?'B':'A'}</td></tr>`).join('');
   const byTax = {};

@@ -14,6 +14,7 @@ class B {
   style({ align='left', w=1, h=1, bold=false, rev=false } = {}){
     this.x.push(`<text align="${align}"/><text width="${w}" height="${h}"/><text em="${bold}"/><text reverse="${rev}"/>`); return this;
   }
+  seg(s, bold){ this.x.push(`<text em="${!!bold}"/><text>${xesc(clean(s))}</text>`); return this; }
   text(s){ this.x.push(`<text>${xesc(clean(s))}&#10;</text>`); return this; }
   line(ch='-'){ return this.style().text(ch.repeat(this.cols)); }
   feed(n=1){ this.x.push(`<feed line="${n}"/>`); return this; }
@@ -83,7 +84,13 @@ async function receipt(o, S, logoSrc){
   if(o.custNo && o.type !== 'tisch') b.style({ bold:true }).text(`Kunden-Nr. ${o.custNo}`);
   b.line();
   o.items.forEach(l => {
-    lr(b, `${l.qty}x ${l.nr ? l.nr + ' ' : ''}${l.name}`, `${money(l.unit*l.qty)} ${l.tax===19?'B':'A'}`);
+    // Menge und Artikelnummer fett
+    const pre = `${l.qty}x${l.nr ? ' ' + l.nr : ''}`, right = `${money(l.unit*l.qty)} ${l.tax===19?'B':'A'}`;
+    wrap(pre + ' ' + l.name, b.cols - right.length - 1).forEach((t, i) => {
+      if(i) return b.text(t);
+      const rest = t.slice(pre.length);
+      b.seg(pre, true).seg(rest + ' '.repeat(Math.max(1, b.cols - t.length - right.length)), false).text(right);
+    });
     l.opts.forEach(x => lr(b, x.name + (x.price ? ` (${x.price>0?'+':''}${money(x.price)})` : ''), '', '    '));
     if(l.qty > 1) b.text(`    a ${money(l.unit)}`);
   });

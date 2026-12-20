@@ -142,35 +142,37 @@ button.link{border:none;background:none;padding:0;color:var(--accent);text-decor
 }
 
 /* ---------- Bondruck (Star TSP100III, 80 mm Papier = 72 mm Druckbreite) ---------- */
-#print-area{display:none}
+/* Bon-Stile gelten immer (damit die App die Bonlänge vor dem Druck messen kann) */
+#print-area{display:none;color:#000;background:#fff;font-family:"Arial","Helvetica",sans-serif}
+#print-area.measure{display:block;position:absolute;left:-10000px;top:0}
+#print-area .ticket{width:var(--pw,72mm);padding:2mm 1.5mm 6mm;font-size:11pt;line-height:1.25;page-break-after:always;break-after:page}
+#print-area .ticket:last-child{page-break-after:auto;break-after:auto}
+#print-area .ticket .c{text-align:center}
+#print-area .ticket .logo{display:block;margin:0 auto 2mm;height:auto;max-width:100%;image-rendering:pixelated}
+#print-area .ticket .big{font-size:15pt;font-weight:700}
+#print-area .ticket .hr{border-top:1px dashed #000;margin:2mm 0}
+#print-area .ticket .hr2{border-top:2px solid #000;margin:2mm 0}
+#print-area .ticket table{width:100%;border-collapse:collapse}
+#print-area .ticket td{vertical-align:top;padding:.4mm 0}
+#print-area .ticket td.r{text-align:right;white-space:nowrap;padding-left:2mm}
+#print-area .ticket td.q{white-space:nowrap;padding-right:1.5mm}
+#print-area .ticket .opt{font-size:9.5pt;padding-left:3mm}
+#print-area .ticket .tot td{font-size:14pt;font-weight:700}
+#print-area .ticket .small{font-size:8.5pt}
+#print-area .kitchen{font-size:13pt}
+#print-area .kitchen.large{font-size:16pt}
+#print-area .kitchen.xl{font-size:20pt}
+#print-area .kitchen .hd{font-size:1.5em;font-weight:800;text-align:center}
+#print-area .kitchen .item{margin:1.5mm 0;font-weight:700}
+#print-area .kitchen .item .opt{font-weight:400;font-size:.85em;padding-left:6mm}
+#print-area .ticket .cust{font-size:10.5pt}
+#print-area .kitchen .cust{font-size:.85em;font-weight:700;text-align:left}
+#print-area .kitchen .note{border:2px solid #000;padding:1.5mm;margin-top:2mm;font-weight:700}
+#print-area .kitchen .inv{background:#000;color:#fff;padding:1mm 2mm;display:inline-block;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 @media print{
   @page{margin:0}
-  html,body{background:#fff;height:auto}
-  #app,dialog,#toast{display:none!important}
-  #print-area{display:block;color:#000;font-family:"Arial","Helvetica",sans-serif}
-  .ticket{width:var(--pw,72mm);padding:2mm 1.5mm 6mm;font-size:11pt;line-height:1.25;page-break-after:always;break-after:page}
-  .ticket:last-child{page-break-after:auto;break-after:auto}
-  .ticket .c{text-align:center}
-  .ticket .logo{display:block;margin:0 auto 2mm;height:auto;max-width:100%;image-rendering:pixelated}
-  .ticket .big{font-size:15pt;font-weight:700}
-  .ticket .hr{border-top:1px dashed #000;margin:2mm 0}
-  .ticket .hr2{border-top:2px solid #000;margin:2mm 0}
-  .ticket table{width:100%;border-collapse:collapse}
-  .ticket td{vertical-align:top;padding:.4mm 0}
-  .ticket td.r{text-align:right;white-space:nowrap;padding-left:2mm}
-  .ticket td.q{white-space:nowrap;padding-right:1.5mm}
-  .ticket .opt{font-size:9.5pt;padding-left:3mm}
-  .ticket .tot td{font-size:14pt;font-weight:700}
-  .ticket .small{font-size:8.5pt}
-  .kitchen{font-size:13pt}
-  .kitchen.large{font-size:16pt}
-  .kitchen.xl{font-size:20pt}
-  .kitchen .hd{font-size:1.5em;font-weight:800;text-align:center}
-  .kitchen .item{margin:1.5mm 0;font-weight:700}
-  .kitchen .item .opt{font-weight:400;font-size:.85em;padding-left:6mm}
-  .ticket .cust{font-size:10.5pt}
-  .kitchen .cust{font-size:.85em;font-weight:700;text-align:left}
-  .kitchen .note{border:2px solid #000;padding:1.5mm;margin-top:2mm;font-weight:700}
-  .kitchen .inv{background:#000;color:#fff;padding:1mm 2mm;display:inline-block;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  html,body{background:#fff;height:auto;min-height:0}
+  #app,dialog,#toast,.mobile-bar,.calls{display:none!important}
+  #print-area{display:block!important;position:static!important}
 }
 .dish .sp{font-size:.75rem;color:var(--accent)}

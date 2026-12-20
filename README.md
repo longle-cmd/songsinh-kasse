@@ -14,6 +14,9 @@ direkt auf den **Epson TM-T88VI** im WLAN. Einen PC braucht es dafür nicht.
 3. Klappt der Test nicht: in Safari einmal **https://192.168.178.24** öffnen,
    „Details einblenden“ → „diese Website besuchen“ bestätigen, dann erneut testen.
    Hilft auch das nicht, muss das Zertifikat des Druckers auf dem iPhone installiert und als vertrauenswürdig markiert werden.
+4. **Einfacher Weg ohne Zertifikat:** die kostenlose Epson-App **„TM Print Assistant“** aus dem App Store installieren.
+   In der App den Drucker 192.168.178.24 hinzufügen. Dann in der Kasse unter ⚙️ → Drucker
+   **„Epson über App (TM Print Assistant)“** wählen. Beim Drucken öffnet sich kurz die Epson-App, druckt und man wischt zurück.
 
 ## Am PC im Browser (mit Star TSP100III per USB)
 Dieselbe Adresse funktioniert auch am PC in **Chrome oder Edge**. Dort kann die App auf **beide Drucker** drucken.
@@ -21,6 +24,8 @@ Dieselbe Adresse funktioniert auch am PC in **Chrome oder Edge**. Dort kann die 
    Dann unter Windows → Drucker → Star → Druckeinstellungen das Papier **„72 mm x Receipt“** wählen.
 2. Die App öffnen → ⚙️ Einstellungen → **Drucker**: für Küchenzettel und Rechnung jeweils **Star** oder **Epson** wählen.
 3. **Testdruck** machen. Im Chrome-Druckdialog den Star wählen, Ränder **„Keine“**, Kopf- und Fußzeilen **aus**. Chrome merkt sich das.
+   **Firefox:** unter „Weitere Einstellungen“ Papierformat **72mm x Receipt**, Ränder **Keine**, Skalierung **100 %**,
+   Kopf- und Fußzeilen aus. Die App gibt die Länge des Bons selbst vor, dadurch bleibt am Ende kein leeres Papier übrig.
 4. Die Epson-IP 192.168.178.24 ist voreingestellt. Für den Epson fragt Chrome einmal nach **„Geräten im lokalen Netzwerk“**. Dort **Zulassen** klicken. Ein Zertifikat ist am PC nicht nötig.
 5. Ohne Druckdialog drucken: den Star als Windows-Standarddrucker festlegen und Chrome über eine Verknüpfung starten:
    `"C:\Program Files\Google\Chrome\Application\chrome.exe" --kiosk-printing https://longle-cmd.github.io/songsinh-kasse/`

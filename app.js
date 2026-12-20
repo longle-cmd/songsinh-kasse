@@ -278,19 +278,40 @@ function printOne(html){
   pa.style.setProperty('--pw', settings.paper==='58' ? '48mm' : '72mm');
   pa.innerHTML = html;
   const imgs = [...pa.querySelectorAll('img')].map(i => i.decode ? i.decode().catch(()=>{}) : Promise.resolve());
-  return Promise.all(imgs).then(() => sleep(60)).then(() => new Promise(res => {
+  return Promise.all(imgs).then(() => sleep(60)).then(() => {
+    // Seitenlänge = Bonlänge → der Drucker schiebt nicht meterweise leeres Papier heraus
+    pa.classList.add('measure');
+    const mm = Math.ceil(pa.getBoundingClientRect().height * 25.4 / 96) + 4;
+    pa.classList.remove('measure');
+    let st = document.getElementById('page-size');
+    if(!st){ st = document.createElement('style'); st.id = 'page-size'; document.head.appendChild(st); }
+    st.textContent = `@media print{@page{size:${settings.paper==='58' ? 58 : 80}mm ${Math.max(mm, 50)}mm;margin:0}}`;
+  }).then(() => new Promise(res => {
     let done = false; const fin = () => { if(!done){ done = true; res(); } };
     window.addEventListener('afterprint', fin, { once:true });
-    window.print();            // Chrome/Edge: kehrt erst zurück, wenn der Auftrag abgeschickt ist
-    setTimeout(fin, 500);
+    const t0 = Date.now();
+    window.print();            // Chrome/Edge: kehrt erst zurück, wenn der Dialog zu ist. Firefox: kehrt sofort zurück
+    // blockierender Browser → gleich weiter; sonst auf „afterprint“ warten (max. 2 Minuten)
+    setTimeout(fin, Date.now() - t0 > 300 ? 50 : 120000);
   }));
 }
 // Druckt die gewünschten Zettel einer Bestellung – jeder Zettel auf dem in den Einstellungen gewählten Drucker:
 //   'star'  = Druckertreiber (Star TSP100III per USB) über den Browser-Druck
 //   'epson' = Epson TM-T88 im WLAN, direkt per ePOS-Print (ohne Dialog)
 const printerFor = kind => kind === 'kitchen' ? settings.kitchenPrinter : settings.receiptPrinter;
-const printerName = p => p === 'epson' ? 'Epson (WLAN)' : 'Star (USB)';
+const printerName = p => p === 'epson' ? 'Epson (WLAN)' : p === 'tpa' ? 'Epson-App' : 'Star (USB)';
+// iPhone: Bons an die Epson-App „TM Print Assistant“ übergeben (druckt ohne Zertifikat direkt auf den Epson)
+async function eposXml(kind, o){ return kind === 'kitchen' ? EpsonEpos.kitchen(o, settings) : await EpsonEpos.receipt(o, settings, logoSrc()); }
+window.__openURL = url => { location.href = url; };
+async function printViaApp(kinds, o){
+  const parts = [];
+  for(const k of kinds){ const x = await eposXml(k, o); if(x) parts.push(x.replace(/^<epos-print[^>]*>/, '').replace(/<\/epos-print>$/, '')); }
+  if(!parts.length) return;
+  const xml = '<epos-print xmlns="http://www.epson-pos.com/schemas/2011/03/epos-print">' + parts.join('') + '</epos-print>';
+  window.__openURL('tmprintassistant://tmprintassistant.epson.com/print?ver=1&data-type=eposprintxml&reselect=no&data=' + encodeURIComponent(xml));
+}
 async function printJob(kind, o, printer){
+  if(printer === 'tpa') return printViaApp([kind], o);
   if(printer === 'epson'){
     const xml = kind === 'kitchen' ? EpsonEpos.kitchen(o, settings) : await EpsonEpos.receipt(o, settings, logoSrc());
     if(!xml) return;
@@ -304,6 +325,8 @@ async function doPrint(o, kinds){
   if(printing) return false;
   printing = true; let allOk = true;
   try {
+    const appKinds = kinds.filter(k => printerFor(k) === 'tpa');
+    if(appKinds.length){ await printViaApp(appKinds, o); kinds = kinds.filter(k => printerFor(k) !== 'tpa'); }
     for(let i = 0; i < kinds.length; i++){
       const kind = kinds[i], printer = printerFor(kind), label = kind === 'kitchen' ? 'Küchenzettel' : 'Rechnung';
       if(i && printer === 'star') await sleep(400);
@@ -311,14 +334,14 @@ async function doPrint(o, kinds){
         await printJob(kind, o, printer);
         if(printer === 'epson') toast(`${label} → ${printerName(printer)} gedruckt`);
       } catch(e) {
-        const other = printer === 'epson' ? 'star' : 'epson';
+        const other = printer === 'epson' ? (/iPhone|iPad/.test(navigator.userAgent) ? 'tpa' : 'star') : 'epson';
         if(confirm(`${label} konnte nicht gedruckt werden:\n${e.message}\n\nStattdessen auf ${printerName(other)} drucken?`)
            && (other === 'star' || settings.epsonIp)){
           try { await printJob(kind, o, other); } catch(e2) { alert(e2.message); allOk = false; }
         } else allOk = false;
       }
     }
-  } finally { printing = false; $('#print-area').innerHTML = ''; }
+  } finally { printing = false; }   // Druckbereich bleibt bis zum nächsten Druck (Firefox druckt verzögert)
   return allOk;
 }
 async function snapshot(){
@@ -469,7 +492,13 @@ $('#btnEpsonFind').onclick = async () => {
 };
 $('#btnEpsonTest').onclick = async () => {
   const ip = $('#setForm').elements.epsonIp.value.trim();
-  const st = $('#epsonStatus'); st.textContent = 'Verbinde …';
+  const st = $('#epsonStatus');
+  if([$('#setForm').elements.kitchenPrinter.value, $('#setForm').elements.receiptPrinter.value].includes('tpa')){
+    st.textContent = 'Öffne „TM Print Assistant“ …';
+    window.__openURL('tmprintassistant://tmprintassistant.epson.com/print?ver=1&data-type=eposprintxml&reselect=no&data=' + encodeURIComponent('<epos-print xmlns="http://www.epson-pos.com/schemas/2011/03/epos-print"><text lang="en"/><text align="center"/><text width="2" height="2"/><text>Verbindung OK&#10;</text><text width="1" height="1"/><text>über TM Print Assistant&#10;</text><feed line="2"/><cut type="feed"/></epos-print>'));
+    return;
+  }
+  st.textContent = 'Verbinde …';
   try {
     const xml = '<epos-print xmlns="http://www.epson-pos.com/schemas/2011/03/epos-print"><text lang="en"/><text align="center"/><text width="2" height="2"/><text>Verbindung OK&#10;</text><text width="1" height="1"/><text>Umlaute: ÄÖÜ äöü ß&#10;</text><text>' + new Date().toLocaleString('de-DE') + '&#10;</text><feed line="2"/><cut type="feed"/></epos-print>';
     await EpsonEpos.send(ip, xml); st.textContent = '✓ Drucker erreichbar, Testzettel gedruckt.';

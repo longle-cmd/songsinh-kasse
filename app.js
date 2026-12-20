@@ -171,15 +171,15 @@ CUST_FIELDS.forEach(([sel,k]) => $(sel).addEventListener('input', e => {
   if(k === 'phone' && order.custNo){ order.custNo = ''; order.custInfo = null; renderCustInfo(); }   // andere Nummer = anderer Kunde
   save();
 }));
-// Kundensuche: Telefon oder Name tippen → Vorschläge
+// Kundensuche: Telefon, Name oder Kundennummer tippen → Vorschläge
 let sugTimer = null, sugList = [];
 function showSug(q, anchor){
   clearTimeout(sugTimer);
   sugTimer = setTimeout(async () => {
-    sugList = q.trim().length >= 2 ? await Store.kSearch(q).catch(() => []) : [];
+    sugList = (q.trim().length >= 2 || /^[1-9]$/.test(q.trim())) ? await Store.kSearch(q).catch(() => []) : [];
     const box = $('#custSug');
     if(!sugList.length){ box.classList.add('hidden'); return; }
-    box.innerHTML = sugList.map((c,i) => `<button type="button" data-i="${i}"><b>${esc(c.name)}</b> <span class="muted">${esc(c.phone)}</span><br>
+    box.innerHTML = sugList.map((c,i) => `<button type="button" data-i="${i}"><b>${esc(c.name)}</b> <span class="muted">${esc(c.phone)}${c.no?` · Nr. ${esc(c.no)}`:''}</span><br>
       <small>${esc([c.street, [c.zip, c.city].filter(Boolean).join(' ')].filter(Boolean).join(', '))}${+c.orders?` · ${c.orders}× bestellt`:''}</small></button>`).join('');
     box.dataset.anchor = anchor;
     box.classList.remove('hidden');

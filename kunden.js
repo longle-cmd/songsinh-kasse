@@ -1,4 +1,4 @@
-/* Kundendatei: Import (CSV aus dem alten Kassensystem), Suche nach Telefon/Name, automatisch speichern, Export.
+/* Kundendatei: Import (CSV aus dem alten Kassensystem), Suche nach Telefon/Name/Kundennummer, automatisch speichern, Export.
    Gespeichert im Browser (localStorage) – nur auf diesem PC. */
 window.Kunden = (() => {
 'use strict';
@@ -93,13 +93,19 @@ function importText(text){ return replaceAll(fromCSV(text)); }
 
 /* ---------- Suche ---------- */
 function search(q, max = 8){
-  q = String(q||'').trim(); if(q.length < 2) return [];
-  const d = digits(q), isPhone = d.length >= 3 && d.length >= q.replace(/\s/g, '').length - 1;
+  q = String(q||'').trim();
+  // Kundennummer: „123“, „#123“, „Nr 123“, „Kd 123“ (Telefonnummern beginnen mit 0)
+  const nm = q.match(/^(?:#|nr\.?|kd\.?(?:-?nr\.?)?|k)?\s*([1-9]\d{0,6})$/i), noQ = nm ? nm[1] : '';
+  if(q.length < 2 && !noQ) return [];
+  const d = digits(q), isPhone = !/^\D/.test(q) && d.length >= 3 && d.length >= q.replace(/\s/g, '').length - 1;
   const toks = q.toLowerCase().split(/\s+/);
   const hits = [];
   for(const o of all()){
     let score = -1;
-    if(isPhone){ const pd = digits(o.phone); const i = pd.indexOf(d); if(i >= 0) score = (i === 0 ? 1000 : 500) - (pd.length - d.length); }
+    if(noQ && String(o.no) === noQ) score = 5000;
+    else if(noQ && !isPhone && String(o.no).startsWith(noQ)) score = 50;
+    else if(noQ && /^\D/.test(q)) score = -1;
+    else if(isPhone){ const pd = digits(o.phone); const i = pd.indexOf(d); if(i >= 0) score = (i === 0 ? 1000 : 500) - (pd.length - d.length); }
     else { const hay = (o.name + ' ' + o.street + ' ' + o.city + ' ' + o.company).toLowerCase();
            if(toks.every(t => hay.includes(t))) score = o.name.toLowerCase().startsWith(toks[0]) ? 300 : 100; }
     if(score >= 0) hits.push([score + Math.min(+o.orders||0, 99), o]);

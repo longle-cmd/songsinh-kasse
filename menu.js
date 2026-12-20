@@ -2193,13 +2193,15 @@ window.MENU = {
      "nr": "201",
      "name": "Gebratene Nudeln statt Reis",
      "short": "STATT REIS: GEBR. NUDELN",
-     "price": 3.0
+     "price": 3.0,
+     "attach": "Gebratene Nudeln"
     },
     {
      "nr": "202",
      "name": "Gebratener Reis statt Reis",
      "short": "STATT REIS: GEBR. REIS",
-     "price": 3.0
+     "price": 3.0,
+     "attach": "Gebratener Reis"
     },
     {
      "nr": "300",

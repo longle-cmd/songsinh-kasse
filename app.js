@@ -106,6 +106,7 @@ $('#optDialog').addEventListener('close', () => {
   curQty = readQty();
   if(current.editIndex != null){
     const l = order.items[current.editIndex];
+    l.opts.filter(o => o.g < 0).forEach(o => opts.push(o));   // angeheftete Extras behalten
     Object.assign(l, buildLine(current.it, opts, note, curQty));
     save(); renderCart();
   } else addLine(current.it, opts, note, curQty);
@@ -114,16 +115,37 @@ $('#optDialog').addEventListener('close', () => {
 
 function buildLine(it, opts, note, qty){
   const gs = groupsOf(it);
-  const optList = opts.map(o => ({ g:o.g, c:o.c, group:gs[o.g].name, name:gs[o.g].choices[o.c].name, price:gs[o.g].choices[o.c].price||0, short:gs[o.g].choices[o.c].short, hideKitchen:!!gs[o.g].choices[o.c].hideKitchen }));
+  const optList = opts.map(o => o.g < 0 ? Object.assign({}, o) : ({ g:o.g, c:o.c, group:gs[o.g].name, name:gs[o.g].choices[o.c].name, price:gs[o.g].choices[o.c].price||0, short:gs[o.g].choices[o.c].short, hideKitchen:!!gs[o.g].choices[o.c].hideKitchen }));
   return { key: allItems.indexOf(it), nr: it.nr||'', name: it.name, short: it.short, cat: it._cat.id,
     tax: it.tax ?? it._cat.tax ?? 7, kitchen: it._cat.kitchen !== false,
     unit: it.price + optList.reduce((s,o)=>s+o.price,0), opts: optList, note, qty };
 }
 function addLine(it, opts, note, qty){
+  if(it.attach && attachExtra(it, qty)) return;
   const l = buildLine(it, opts, note, qty);
   const same = order.items.find(x => x.key===l.key && x.note===l.note && JSON.stringify(x.opts)===JSON.stringify(l.opts));
   if(same) same.qty += qty; else order.items.push(l);
   save(); renderCart(); toast(`${qty}× ${it.name} hinzugefügt`);
+}
+
+// „Nudeln/gebr. Reis statt Reis“ (201/202) an das zuletzt eingegebene Gericht anheften
+function attachExtra(it, qty){
+  for(let i = order.items.length - 1; i >= 0; i--){
+    const l = order.items[i], def = allItems[l.key];
+    if(!def) continue;
+    const gs = groupsOf(def);
+    const gi = gs.findIndex(g => g.choices.some(c => c.name === it.attach));
+    if(gi < 0) continue;   // Gericht ohne Reis-Beilage (z. B. Suppe, Nudelgericht) → weiter zum vorherigen
+    const ci = gs[gi].choices.findIndex(c => c.name === it.attach);
+    const opts = l.opts.filter(o => o.g !== gi).concat({ g:gi, c:ci }).sort((a,b) => a.g - b.g || a.c - b.c);
+    const n = Math.min(qty, l.qty);
+    if(n === l.qty) Object.assign(l, buildLine(def, opts, l.note, l.qty));
+    else { l.qty -= n; order.items.splice(i + 1, 0, buildLine(def, opts, l.note, n)); }   // nur ein Teil der Portionen
+    save(); renderCart();
+    toast(`${n}× ${it.attach || it.name} → ${def.nr ? def.nr + ' ' : ''}${def.name}`);
+    return true;
+  }
+  return false;   // kein passendes Gericht → als eigene Zeile
 }
 
 // ---------- Warenkorb ----------

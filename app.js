@@ -28,6 +28,10 @@ const allItems = [];
 const nrKey = v => String(v||'').toLowerCase().replace(/[\s.]/g, '');
 M.categories.forEach(cat => cat.items.forEach(it => { it._cat = cat; allItems.push(it);
   if(it.nr && !it.mod) it.nr = String(it.nr).toUpperCase(); }));   // Artikelnummern einheitlich groß: 60A, S.1A
+// Häufigste Wünsche zuerst (im Gericht-Fenster und in der Leiste über dem Ziffernblock)
+const TOP_WISH = ['ohne Gemüse', 'ohne Geschmacksverstärker', 'scharf', 'nicht scharf'];
+const wishRank = n => { const i = TOP_WISH.indexOf(String(n).trim()); return i < 0 ? 99 : i; };
+if(M.groups?.wuensche?.choices) M.groups.wuensche.choices.sort((a, b) => wishRank(a.name) - wishRank(b.name));
 const groupsOf = it => (it.groups || []).map(g => typeof g === 'string' ? Object.assign({id:g}, M.groups[g]) : g).filter(g => g && g.choices);
 
 // ---------- Mittagsmenü nur zu Mittagszeiten (Di–Fr 11–15, Sa 12–15, nicht an Feiertagen) ----------
@@ -116,7 +120,7 @@ function setPad(on){
   $('#search').setAttribute('inputmode', on ? 'none' : 'search');
   if(on) $('#search').blur();
 }
-$('#npWish').innerHTML = allItems.filter(it => it.mod).map(it => `<button data-w="${esc(it.nr)}">${esc(it.name)}</button>`).join('');
+$('#npWish').innerHTML = allItems.filter(it => it.mod).sort((a, b) => wishRank(a.name) - wishRank(b.name)).map(it => `<button data-w="${esc(it.nr)}">${esc(it.name)}</button>`).join('');
 $('#npWish').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return;
   const it = allItems.find(x => x.mod && x.nr === b.dataset.w); if(it) addLine(it, [], '', 1); });
 $('#numpad .np-keys').addEventListener('click', e => {

@@ -7,10 +7,11 @@ const eur = n => n.toFixed(2).replace('.', ',') + ' €';
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const LS = { get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}}, set:(k,v)=>localStorage.setItem(k,JSON.stringify(v)) };
 
+const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const defaults = { name:M.restaurant?.name||'Restaurant', addr1:M.restaurant?.addr1||'', addr2:M.restaurant?.addr2||'',
   phone:M.restaurant?.phone||'', taxId:'', footer:'Vielen Dank für Ihren Besuch!', paper:'80', kitchenSize:'normal',
   kitchenCopyPerCategory:true, clearAfterPrint:true, nextNo:1, showLogo:true, logoWidth:'35',
-  kitchenPrinter:'epson', receiptPrinter:'epson', epsonIp:'192.168.178.24', epsonCols:'42',
+  kitchenPrinter:IOS?'tpa':'epson', receiptPrinter:IOS?'tpa':'epson', epsonIp:'192.168.178.24', epsonCols:'42',
   callMonitor:false, fritzHost:'fritz.box' };
 const DEFAULT_LOGO = window.DEFAULT_LOGO || '';
 let logoUrl = null;
@@ -355,14 +356,26 @@ async function doPrint(o, kinds){
   try {
     const appKinds = kinds.filter(k => printerFor(k) === 'tpa');
     if(appKinds.length){ await printViaApp(appKinds, o); kinds = kinds.filter(k => printerFor(k) !== 'tpa'); }
+    const done = new Set();
     for(let i = 0; i < kinds.length; i++){
       const kind = kinds[i], printer = printerFor(kind), label = kind === 'kitchen' ? 'Küchenzettel' : 'Rechnung';
+      if(done.has(kind)) continue;
       if(i && printer === 'star') await sleep(400);
       try {
         await printJob(kind, o, printer);
         if(printer === 'epson') toast(`${label} → ${printerName(printer)} gedruckt`);
       } catch(e) {
-        const other = printer === 'epson' ? (/iPhone|iPad/.test(navigator.userAgent) ? 'tpa' : 'star') : 'epson';
+        if(printer === 'epson' && IOS){
+          // iPhone erreicht den Epson nicht direkt → alle restlichen Epson-Zettel in EINEM Schritt über die Epson-App
+          // und das für die Zukunft merken (dann wird der Direktdruck gar nicht mehr versucht)
+          const rest = kinds.slice(i).filter(k => printerFor(k) === 'epson');
+          rest.forEach(k => { settings[k === 'kitchen' ? 'kitchenPrinter' : 'receiptPrinter'] = 'tpa'; done.add(k); });
+          Store.saveSettings({ kitchenPrinter: settings.kitchenPrinter, receiptPrinter: settings.receiptPrinter }).catch(() => {});
+          toast('Druckt ab jetzt über die Epson-App');
+          await printViaApp(rest, o);
+          continue;
+        }
+        const other = printer === 'epson' ? 'star' : 'epson';
         if(confirm(`${label} konnte nicht gedruckt werden:\n${e.message}\n\nStattdessen auf ${printerName(other)} drucken?`)
            && (other === 'star' || settings.epsonIp)){
           try { await printJob(kind, o, other); } catch(e2) { alert(e2.message); allOk = false; }

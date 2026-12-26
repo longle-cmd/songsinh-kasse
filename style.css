@@ -181,6 +181,8 @@ button.link{border:none;background:none;padding:0;color:var(--accent);text-decor
   #toast{font-size:.9rem;padding:.45rem .8rem;max-width:80%}
   .mobile-bar.empty #mbCount,.mobile-bar.empty #mbTotal{display:none}
   .grp.single .choices{grid-template-columns:repeat(3,1fr);gap:.35rem}
+  .grp.single.row .choices{grid-template-columns:repeat(var(--n,3),1fr)}
+  .choice.tile b{font-size:.92rem}
   .choice.tile span{min-height:3.6rem;padding:.45rem .25rem;font-size:.95rem}
   .mobile-bar.empty #mbLabel{flex:1;text-align:center}
 }
@@ -202,6 +204,10 @@ button.link{border:none;background:none;padding:0;color:var(--accent);text-decor
 .choice.tile b{font-weight:600;line-height:1.15}
 .choice.tile em{font-style:normal;font-size:.85rem;opacity:.85}
 .choice.tile small{font-size:.7rem;opacity:.8}
+.grp.single.row .choices{grid-template-columns:repeat(var(--n,3),1fr)}
+.grp.single.row .choices:has(> :nth-child(2):last-child){--n:2}
+.grp.single.row .choice.tile span{min-height:3.6rem}
+.choice.tile input:checked + span em{opacity:1;font-weight:600}
 .min-hint{color:var(--accent);font-size:.85rem;font-weight:600}
 .min-hint:empty{display:none}
 /* ---------- Bondruck (Star TSP100III, 80 mm Papier = 72 mm Druckbreite) ---------- */

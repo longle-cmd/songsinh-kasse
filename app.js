@@ -116,12 +116,12 @@ function openItem(it, editIndex = null, askQty = false, preset = null){
   $('#optGroups').innerHTML = gs.map((g, gi) => {
     const multi = g.type === 'multi';
     const req = !multi && g.required !== false;
-    return `<fieldset class="grp${multi?'':' single'}"><legend>${esc(g.name)}${req?'<span class="req">Pflicht</span>':''}</legend><div class="choices">` +
+    return `<fieldset class="grp${multi?'':' single'}${!multi&&g.choices.length<=3?' row':''}"><legend>${esc(g.name)}${req?'<span class="req">Pflicht</span>':''}</legend><div class="choices">` +
       g.choices.map((c, ci) => {
         const checked = existing ? existing.opts.some(o => o.g===gi && o.c===ci)
                       : preset && preset.gi === gi ? preset.ci === ci : (!multi && ci===0 && (g.preselect || req));
         if(!multi) return `<label class="choice tile"><input type="radio" name="g${gi}" value="${ci}" ${checked?'checked':''} ${req?'required':''}>
-          <span>${c.nr?`<small>#${esc(c.nr)}</small>`:''}<b>${esc(c.name)}</b><em>${eur(it.price + (c.price||0))}</em></span></label>`;
+          <span>${c.nr?`<small>#${esc(c.nr)}</small>`:''}<b>${esc(c.name)}</b><em>${g.surcharge ? (c.price ? '+ ' + eur(c.price) : 'inklusive') : eur(it.price + (c.price||0))}</em></span></label>`;
         return `<label class="choice"><input type="checkbox" name="g${gi}" value="${ci}" ${checked?'checked':''}>
         <span>${esc(c.name)}${c.price?` ${c.price>0?'+':''}${eur(c.price)}`:''}</span></label>`;
       }).join('') + `</div></fieldset>`;

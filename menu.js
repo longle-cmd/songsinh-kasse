@@ -27,7 +27,8 @@ window.MENU = {
      "short": "statt Reis: GEBR. REIS",
      "price": 3
     }
-   ]
+   ],
+   "surcharge": true
   },
   "mittag": {
    "name": "Dazu (Mittagsmenü)",
@@ -40,7 +41,8 @@ window.MENU = {
      "name": "4 Mini-Frühlingsrollen",
      "price": 0
     }
-   ]
+   ],
+   "surcharge": true
   },
   "wuensche": {
    "name": "Wünsche",
@@ -59,28 +61,6 @@ window.MENU = {
      "short": "EXTRA SCHARF"
     }
    ]
-  },
-  "extras": {
-   "name": "Extras",
-   "type": "multi",
-   "choices": [
-    {
-     "name": "Süß-Sauer-Dip",
-     "price": 1
-    },
-    {
-     "name": "Sojasauce",
-     "price": 1
-    },
-    {
-     "name": "Sambal Oelek",
-     "price": 1
-    },
-    {
-     "name": "Portion Reis",
-     "price": 3
-    }
-   ]
   }
  },
  "categories": [
@@ -95,8 +75,7 @@ window.MENU = {
      "price": 3.5,
      "codes": "8",
      "groups": [
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -104,8 +83,7 @@ window.MENU = {
      "name": "Wan Tan Suppe mit Gemüse",
      "price": 4.5,
      "groups": [
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -114,8 +92,7 @@ window.MENU = {
      "price": 4.5,
      "codes": "7,C",
      "groups": [
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -124,8 +101,7 @@ window.MENU = {
      "price": 4.5,
      "codes": "7",
      "groups": [
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -134,8 +110,7 @@ window.MENU = {
      "price": 5.0,
      "codes": "7",
      "groups": [
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -144,8 +119,7 @@ window.MENU = {
      "price": 3.0,
      "codes": "B",
      "groups": [
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -154,8 +128,7 @@ window.MENU = {
      "price": 5.0,
      "codes": "7",
      "groups": [
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -164,8 +137,7 @@ window.MENU = {
      "price": 5.0,
      "codes": "7",
      "groups": [
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -174,8 +146,7 @@ window.MENU = {
      "price": 5.0,
      "codes": "7",
      "groups": [
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -184,8 +155,7 @@ window.MENU = {
      "price": 6.5,
      "codes": "7",
      "groups": [
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -194,8 +164,7 @@ window.MENU = {
      "price": 7.0,
      "codes": "7,B",
      "groups": [
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -204,8 +173,7 @@ window.MENU = {
      "price": 7.0,
      "codes": "6,E",
      "groups": [
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     }
    ]
@@ -224,8 +192,7 @@ window.MENU = {
      "groups": [
       "mittag",
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -236,8 +203,7 @@ window.MENU = {
      "groups": [
       "mittag",
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -249,8 +215,7 @@ window.MENU = {
      "groups": [
       "mittag",
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -261,8 +226,7 @@ window.MENU = {
      "groups": [
       "mittag",
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -272,8 +236,7 @@ window.MENU = {
      "codes": "8",
      "groups": [
       "mittag",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -283,8 +246,7 @@ window.MENU = {
      "codes": "8",
      "groups": [
       "mittag",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -294,8 +256,7 @@ window.MENU = {
      "codes": "7,8",
      "groups": [
       "mittag",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -304,8 +265,7 @@ window.MENU = {
      "price": 11.0,
      "groups": [
       "mittag",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -316,8 +276,7 @@ window.MENU = {
      "groups": [
       "mittag",
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -328,8 +287,7 @@ window.MENU = {
      "groups": [
       "mittag",
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -341,8 +299,7 @@ window.MENU = {
      "groups": [
       "mittag",
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -354,8 +311,7 @@ window.MENU = {
      "groups": [
       "mittag",
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -366,8 +322,7 @@ window.MENU = {
      "groups": [
       "mittag",
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -377,8 +332,7 @@ window.MENU = {
      "codes": "7,8",
      "groups": [
       "mittag",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -388,8 +342,7 @@ window.MENU = {
      "codes": "8",
      "groups": [
       "mittag",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -400,8 +353,7 @@ window.MENU = {
      "groups": [
       "mittag",
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -412,8 +364,7 @@ window.MENU = {
      "groups": [
       "mittag",
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -424,8 +375,7 @@ window.MENU = {
      "groups": [
       "mittag",
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     }
    ]
@@ -443,8 +393,7 @@ window.MENU = {
      "codes": "2,B",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -455,8 +404,7 @@ window.MENU = {
      "codes": "8,B",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -467,8 +415,7 @@ window.MENU = {
      "codes": "8,B",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -478,8 +425,7 @@ window.MENU = {
      "codes": "8,B",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -490,8 +436,7 @@ window.MENU = {
      "codes": "8,H",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -502,8 +447,7 @@ window.MENU = {
      "codes": "7,8",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -512,8 +456,7 @@ window.MENU = {
      "price": 13.0,
      "codes": "8,B",
      "groups": [
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -524,8 +467,7 @@ window.MENU = {
      "codes": "3,6,7,K",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -535,8 +477,7 @@ window.MENU = {
      "codes": "7,8",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -546,8 +487,7 @@ window.MENU = {
      "codes": "8,B",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -558,8 +498,7 @@ window.MENU = {
      "codes": "3,6,7,K,B",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -569,8 +508,7 @@ window.MENU = {
      "codes": "2,7,B",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -581,8 +519,7 @@ window.MENU = {
      "codes": "7,8,B",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -593,8 +530,7 @@ window.MENU = {
      "codes": "8,B",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     }
    ]
@@ -611,8 +547,7 @@ window.MENU = {
      "price": 5.0,
      "spicy": "leicht scharf",
      "groups": [
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -622,8 +557,7 @@ window.MENU = {
      "spicy": "leicht scharf",
      "codes": "B",
      "groups": [
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -632,8 +566,7 @@ window.MENU = {
      "price": 5.0,
      "spicy": "leicht scharf",
      "groups": [
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     }
    ]
@@ -651,8 +584,7 @@ window.MENU = {
      "spicy": "sehr scharf",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -662,8 +594,7 @@ window.MENU = {
      "spicy": "sehr scharf",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -674,8 +605,7 @@ window.MENU = {
      "codes": "7",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -686,8 +616,7 @@ window.MENU = {
      "codes": "7,B",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -697,8 +626,7 @@ window.MENU = {
      "spicy": "sehr scharf",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -708,8 +636,7 @@ window.MENU = {
      "spicy": "sehr scharf",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -719,8 +646,7 @@ window.MENU = {
      "spicy": "sehr scharf",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -730,8 +656,7 @@ window.MENU = {
      "spicy": "sehr scharf",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     }
    ]
@@ -749,8 +674,7 @@ window.MENU = {
      "codes": "7",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -759,8 +683,7 @@ window.MENU = {
      "price": 12.0,
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -769,8 +692,7 @@ window.MENU = {
      "price": 12.0,
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -780,8 +702,7 @@ window.MENU = {
      "codes": "7",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -791,8 +712,7 @@ window.MENU = {
      "codes": "7,D",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -801,8 +721,7 @@ window.MENU = {
      "price": 14.0,
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -811,8 +730,7 @@ window.MENU = {
      "price": 14.5,
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -821,8 +739,7 @@ window.MENU = {
      "price": 15.0,
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -832,8 +749,7 @@ window.MENU = {
      "codes": "7",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -843,8 +759,7 @@ window.MENU = {
      "codes": "7,B",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     }
    ]
@@ -863,8 +778,7 @@ window.MENU = {
      "codes": "7",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -874,8 +788,7 @@ window.MENU = {
      "spicy": "scharf",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -885,8 +798,7 @@ window.MENU = {
      "spicy": "scharf",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -897,8 +809,7 @@ window.MENU = {
      "codes": "7",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -909,8 +820,7 @@ window.MENU = {
      "codes": "7,D",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -920,8 +830,7 @@ window.MENU = {
      "spicy": "scharf",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -931,8 +840,7 @@ window.MENU = {
      "spicy": "scharf",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -942,8 +850,7 @@ window.MENU = {
      "spicy": "scharf",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -954,8 +861,7 @@ window.MENU = {
      "codes": "7",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -966,8 +872,7 @@ window.MENU = {
      "codes": "7,B",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     }
    ]
@@ -985,8 +890,7 @@ window.MENU = {
      "codes": "2",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -997,8 +901,7 @@ window.MENU = {
      "codes": "8",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -1008,8 +911,7 @@ window.MENU = {
      "codes": "8",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -1019,8 +921,7 @@ window.MENU = {
      "codes": "2,6,K,E",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -1030,8 +931,7 @@ window.MENU = {
      "codes": "2,6,K,E",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -1041,8 +941,7 @@ window.MENU = {
      "codes": "8",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     }
    ]
@@ -1060,8 +959,7 @@ window.MENU = {
      "codes": "6,K",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -1071,8 +969,7 @@ window.MENU = {
      "codes": "2",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -1083,8 +980,7 @@ window.MENU = {
      "codes": "8",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     }
    ]
@@ -1103,8 +999,7 @@ window.MENU = {
      "codes": "8",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -1114,8 +1009,7 @@ window.MENU = {
      "codes": "6,K",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -1125,8 +1019,7 @@ window.MENU = {
      "codes": "2,6,K,E",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -1136,8 +1029,7 @@ window.MENU = {
      "codes": "2",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -1147,8 +1039,7 @@ window.MENU = {
      "codes": "2,6,K,E",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -1158,8 +1049,7 @@ window.MENU = {
      "codes": "8",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -1170,8 +1060,7 @@ window.MENU = {
      "codes": "8",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -1181,8 +1070,7 @@ window.MENU = {
      "codes": "8,H",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     }
    ]
@@ -1200,8 +1088,7 @@ window.MENU = {
      "codes": "2",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -1211,8 +1098,7 @@ window.MENU = {
      "codes": "8",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -1222,8 +1108,7 @@ window.MENU = {
      "codes": "8",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -1233,8 +1118,7 @@ window.MENU = {
      "codes": "6,K",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     }
    ]
@@ -1252,8 +1136,7 @@ window.MENU = {
      "spicy": "scharf",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -1263,8 +1146,7 @@ window.MENU = {
      "spicy": "scharf",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -1274,8 +1156,7 @@ window.MENU = {
      "spicy": "scharf",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -1284,8 +1165,7 @@ window.MENU = {
      "price": 11.0,
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -1294,8 +1174,7 @@ window.MENU = {
      "price": 11.0,
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -1305,8 +1184,7 @@ window.MENU = {
      "codes": "H",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     }
    ]
@@ -1324,8 +1202,7 @@ window.MENU = {
      "codes": "8",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -1335,8 +1212,7 @@ window.MENU = {
      "codes": "8",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -1346,8 +1222,7 @@ window.MENU = {
      "codes": "6,K",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -1357,8 +1232,7 @@ window.MENU = {
      "codes": "2,6,K,E",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -1368,8 +1242,7 @@ window.MENU = {
      "codes": "2,6,K,E",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -1380,8 +1253,7 @@ window.MENU = {
      "codes": "8",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -1392,8 +1264,7 @@ window.MENU = {
      "codes": "8",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -1404,8 +1275,7 @@ window.MENU = {
      "codes": "8",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -1415,8 +1285,7 @@ window.MENU = {
      "codes": "8",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -1426,8 +1295,7 @@ window.MENU = {
      "codes": "8,H",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     }
    ]
@@ -1445,8 +1313,7 @@ window.MENU = {
      "codes": "2",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -1457,8 +1324,7 @@ window.MENU = {
      "codes": "8",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -1468,8 +1334,7 @@ window.MENU = {
      "codes": "8",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -1479,8 +1344,7 @@ window.MENU = {
      "codes": "8",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -1490,8 +1354,7 @@ window.MENU = {
      "codes": "6,K",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -1502,8 +1365,7 @@ window.MENU = {
      "codes": "8",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -1514,8 +1376,7 @@ window.MENU = {
      "codes": "8",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -1525,8 +1386,7 @@ window.MENU = {
      "codes": "8",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -1536,8 +1396,7 @@ window.MENU = {
      "codes": "2,6,K,E",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -1547,8 +1406,7 @@ window.MENU = {
      "codes": "2,6,K,E",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -1558,8 +1416,7 @@ window.MENU = {
      "codes": "8,H",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     }
    ]
@@ -1577,8 +1434,7 @@ window.MENU = {
      "codes": "8",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -1588,8 +1444,7 @@ window.MENU = {
      "codes": "6,K",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -1599,8 +1454,7 @@ window.MENU = {
      "codes": "2,6,K,E",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -1611,8 +1465,7 @@ window.MENU = {
      "codes": "8",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     }
    ]
@@ -1630,8 +1483,7 @@ window.MENU = {
      "codes": "2,D",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -1642,8 +1494,7 @@ window.MENU = {
      "codes": "8,D",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -1653,8 +1504,7 @@ window.MENU = {
      "codes": "6,D",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -1664,8 +1514,7 @@ window.MENU = {
      "codes": "2,6,K,D,E",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -1675,8 +1524,7 @@ window.MENU = {
      "codes": "2,B",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -1687,8 +1535,7 @@ window.MENU = {
      "codes": "8,B",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     }
    ]
@@ -1705,8 +1552,7 @@ window.MENU = {
      "price": 13.0,
      "spicy": "scharf",
      "groups": [
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -1715,8 +1561,7 @@ window.MENU = {
      "price": 12.0,
      "spicy": "scharf",
      "groups": [
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -1724,8 +1569,7 @@ window.MENU = {
      "name": "Gebratene Nudeln mit knuspriger Ente",
      "price": 13.0,
      "groups": [
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -1733,8 +1577,7 @@ window.MENU = {
      "name": "Gebratene Nudeln mit gebratenen Entenfleischstreifen",
      "price": 12.5,
      "groups": [
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -1742,8 +1585,7 @@ window.MENU = {
      "name": "Gebratene Nudeln mit knusprigem Hühnerfleisch",
      "price": 11.0,
      "groups": [
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -1751,8 +1593,7 @@ window.MENU = {
      "name": "Gebratene Nudeln mit gebackener Hühnerbrust",
      "price": 11.0,
      "groups": [
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -1760,8 +1601,7 @@ window.MENU = {
      "name": "Gebratene Nudeln mit gebratenem Hühnerfleisch",
      "price": 11.0,
      "groups": [
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -1769,8 +1609,7 @@ window.MENU = {
      "name": "Gebratene Nudeln mit verschiedenem Fleisch",
      "price": 12.0,
      "groups": [
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -1779,8 +1618,7 @@ window.MENU = {
      "price": 12.0,
      "codes": "B",
      "groups": [
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -1788,8 +1626,7 @@ window.MENU = {
      "name": "Gebratene Nudeln nur mit Gemüse",
      "price": 8.0,
      "groups": [
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -1797,8 +1634,7 @@ window.MENU = {
      "name": "Gebratene Nudeln mit gebratenem Schweinefleisch",
      "price": 11.0,
      "groups": [
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -1806,8 +1642,7 @@ window.MENU = {
      "name": "Gebratene Nudeln mit gebratenem Rindfleisch",
      "price": 12.0,
      "groups": [
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     }
    ]
@@ -1824,8 +1659,7 @@ window.MENU = {
      "price": 13.0,
      "spicy": "scharf",
      "groups": [
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -1834,8 +1668,7 @@ window.MENU = {
      "price": 12.0,
      "spicy": "scharf",
      "groups": [
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -1843,8 +1676,7 @@ window.MENU = {
      "name": "Gebratener Reis mit knuspriger Ente",
      "price": 13.0,
      "groups": [
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -1852,8 +1684,7 @@ window.MENU = {
      "name": "Gebratener Reis mit gebratenen Entenfleischstreifen",
      "price": 12.5,
      "groups": [
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -1861,8 +1692,7 @@ window.MENU = {
      "name": "Gebratener Reis mit knusprigem Hühnerfleisch",
      "price": 11.0,
      "groups": [
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -1870,8 +1700,7 @@ window.MENU = {
      "name": "Gebratener Reis mit gebackener Hühnerbrust",
      "price": 11.0,
      "groups": [
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -1879,8 +1708,7 @@ window.MENU = {
      "name": "Gebratener Reis mit gebratenem Hühnerfleisch",
      "price": 11.0,
      "groups": [
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -1888,8 +1716,7 @@ window.MENU = {
      "name": "Gebratener Reis mit verschiedenem Fleisch",
      "price": 12.0,
      "groups": [
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -1898,8 +1725,7 @@ window.MENU = {
      "price": 12.0,
      "codes": "B",
      "groups": [
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -1907,8 +1733,7 @@ window.MENU = {
      "name": "Gebratener Reis nur mit Gemüse",
      "price": 8.0,
      "groups": [
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -1916,8 +1741,7 @@ window.MENU = {
      "name": "Gebratener Reis mit gebratenem Schweinefleisch",
      "price": 11.0,
      "groups": [
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -1925,8 +1749,7 @@ window.MENU = {
      "name": "Gebratener Reis mit gebratenem Rindfleisch",
      "price": 12.0,
      "groups": [
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     }
    ]
@@ -1944,8 +1767,7 @@ window.MENU = {
      "codes": "8",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -1955,8 +1777,7 @@ window.MENU = {
      "codes": "8",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -1966,8 +1787,7 @@ window.MENU = {
      "codes": "8,E",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -1978,8 +1798,7 @@ window.MENU = {
      "codes": "8",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -1989,8 +1808,7 @@ window.MENU = {
      "codes": "6,K,E",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -2001,8 +1819,7 @@ window.MENU = {
      "codes": "K",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -2012,8 +1829,7 @@ window.MENU = {
      "codes": "6,8,K",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     },
     {
@@ -2023,8 +1839,7 @@ window.MENU = {
      "codes": "2",
      "groups": [
       "beilage",
-      "wuensche",
-      "extras"
+      "wuensche"
      ]
     }
    ]

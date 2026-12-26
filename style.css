@@ -327,3 +327,6 @@ button.link{border:none;background:none;padding:0;color:var(--accent);text-decor
 @media (max-width:700px){ .dishes.list{padding:0 0 6rem} body.pad-on .dishes.list{padding-bottom:22rem} }
 .dishes.list .dish{scroll-margin-top:3rem}
 @media (max-width:700px){ body.searching .categories{display:none} }
+.new-btn{border:none;background:var(--accent);color:#fff;border-radius:10px;padding:.5rem .9rem;font-weight:600;white-space:nowrap}
+.new-btn .ico{display:none}
+@media (max-width:700px){ .new-btn{padding:.35rem .6rem} .new-btn .ico{display:inline;font-size:1.1rem} .new-btn .lbl{display:none} }

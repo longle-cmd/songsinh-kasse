@@ -379,6 +379,11 @@ function pickCustomer(c){
 $('#custInfo').addEventListener('click', e => { if(e.target.id !== 'custClear') return;
   Object.assign(order, { custNo:'', custInfo:null, customer:'', phone:'', street:'', street2:'', zip:'', city:'', dnote:'' }); save(); renderHead(); });
 
+$('#btnNew').onclick = () => {
+  if(order.items.length && !confirm('Neue Bestellung beginnen? Die aktuelle Bestellung wird verworfen.')) return;
+  resetOrder(); document.body.classList.remove('show-order'); $('#search').value = ''; activeCat = null; renderCategories(); renderDishes();
+  if(!matchMedia('(max-width:700px)').matches) $('#orderType button.on')?.focus();
+};
 $('#btnClear').onclick = () => { if(order.items.length && !confirm('Bestellung wirklich löschen?')) return; resetOrder(); };
 function resetOrder(){ order = Object.assign({ type:order.type }, JSON.parse(JSON.stringify(EMPTY))); save(); renderHead(); renderCart(); }
 function save(){ LS.set('order', order); }

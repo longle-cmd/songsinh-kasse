@@ -17,7 +17,7 @@ const DEFAULT_LOGO = window.DEFAULT_LOGO || '';
 let logoUrl = null;
 const logoSrc = () => logoUrl || DEFAULT_LOGO;
 let settings = Object.assign({}, defaults);
-const EMPTY = { started:false, table:'', customer:'', phone:'', street:'', street2:'', zip:'', city:'', dnote:'', custNo:'', custInfo:null, note:'', items:[] };
+const EMPTY = { started:false, custNew:false, table:'', customer:'', phone:'', street:'', street2:'', zip:'', city:'', dnote:'', custNo:'', custInfo:null, note:'', items:[] };
 let order = Object.assign({ type:'tisch' }, JSON.parse(JSON.stringify(EMPTY)), LS.get('order', {}));   // Kopie, nie die Vorlage selbst   // offene Bestellung bleibt je Gerät
 const today = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset()*60000).toISOString().slice(0,10); };  // Ortszeit
 
@@ -322,22 +322,28 @@ function renderHead(){
   $('#custBox').classList.toggle('hidden', order.type==='tisch');
   $('#delivBox').classList.toggle('hidden', order.type!=='lieferung');
   CUST_FIELDS.forEach(([sel,k]) => $(sel).value = order[k] || '');
+  const known = !!(order.custNo || order.custNew || order.phone || order.customer);
+  $('#custSearch').classList.toggle('hidden', known);
+  $('#custDetail').classList.toggle('hidden', !known);
   renderCustInfo();
   if(typeof updateStart === 'function' && $('#typeChip')) updateStart();
 }
 function renderCustInfo(){
   const c = order.custInfo, el = $('#custInfo');
   if(!c){ el.innerHTML = ''; return; }
+  el.innerHTML = '';
+  if(!c){ if(order.custNew || order.phone || order.customer) el.innerHTML = `<span>Neuer Kunde</span><button type="button" class="link" id="custClear">Anderen Kunden suchen</button>`; return; }
   el.innerHTML = `<span>Kd-Nr. ${esc(c.no)} · ${+c.orders||0} Bestellungen${+c.sum?` · ${eur(+c.sum)}`:''}${c.last?` · zuletzt ${esc(c.last)}`:''}</span>`
     + (c.intern ? `<span class="intern">⚠ ${esc(c.intern)}</span>` : '')
-    + `<button type="button" class="link" id="custClear">Kunde lösen</button>`;
+    + `<button type="button" class="link" id="custClear">Anderen Kunden suchen</button>`;
 }
 $('#orderType').addEventListener('click', e => { const b=e.target.closest('button'); if(!b) return; chooseType(b.dataset.type); });
 // Erst Abholung/Lieferung/Tisch wählen, dann Kunde, dann Gerichte
 const TYPE_ICON = { abholung:'🛍', lieferung:'🛵', tisch:'🍽' }, TYPE_NAME = { abholung:'Abholung', lieferung:'Lieferung', tisch:'Tisch' };
 function chooseType(t){
   order.type = t; order.started = true; save(); renderHead(); renderCart();
-  const f = t === 'lieferung' ? '#custPhone' : t === 'abholung' ? '#custName' : '#tableNo';
+  const known = order.custNo || order.custNew || order.phone || order.customer;
+  const f = t === 'tisch' ? '#tableNo' : known ? (t === 'lieferung' && !order.street ? '#custStreet' : '#custName') : '#custSearch';
   $(f).focus({ preventScroll:true }); toTop();
 }
 function updateStart(){
@@ -366,29 +372,40 @@ function showSug(q, anchor){
   sugTimer = setTimeout(async () => {
     sugList = (q.trim().length >= 2 || /^[1-9]$/.test(q.trim())) ? await Store.kSearch(q).catch(() => []) : [];
     const box = $('#custSug');
-    if(!sugList.length){ box.classList.add('hidden'); return; }
+    if(!q.trim()){ box.classList.add('hidden'); return; }
     box.innerHTML = sugList.map((c,i) => `<button type="button" data-i="${i}"><b>${esc(c.name)}</b> <span class="muted">${esc(c.phone)}${c.no?` · Nr. ${esc(c.no)}`:''}</span><br>
-      <small>${esc([c.street, [c.zip, c.city].filter(Boolean).join(' ')].filter(Boolean).join(', '))}${+c.orders?` · ${c.orders}× bestellt`:''}</small></button>`).join('');
+      <small>${esc([c.street, [c.zip, c.city].filter(Boolean).join(' ')].filter(Boolean).join(', '))}${+c.orders?` · ${c.orders}× bestellt`:''}</small></button>`).join('')
+      + `<button type="button" data-new="1" class="sug-new">＋ Neuer Kunde „${esc(q.trim())}“</button>`;
     box.dataset.anchor = anchor;
     box.classList.remove('hidden');
   }, 120);
 }
-['#custPhone','#custName'].forEach(sel => {
-  $(sel).addEventListener('input', e => showSug(e.target.value, sel));
-  $(sel).addEventListener('focus', e => { if(!order.custNo && e.target.value) showSug(e.target.value, sel); });
-  $(sel).addEventListener('blur', () => setTimeout(() => $('#custSug').classList.add('hidden'), 200));
-  $(sel).addEventListener('keydown', e => { if(e.key === 'Enter' && sugList.length && !$('#custSug').classList.contains('hidden')){ e.preventDefault(); pickCustomer(sugList[0]); } });
-});
-$('#custSug').addEventListener('pointerdown', e => { const b = e.target.closest('button[data-i]'); if(!b) return; e.preventDefault(); pickCustomer(sugList[+b.dataset.i]); });
+// Ein Suchfeld für Telefon, Name und Kundennummer
+const cs = $('#custSearch');
+cs.addEventListener('input', e => showSug(e.target.value, '#custSearch'));
+cs.addEventListener('focus', e => { if(e.target.value) showSug(e.target.value, '#custSearch'); });
+cs.addEventListener('blur', () => setTimeout(() => $('#custSug').classList.add('hidden'), 200));
+cs.addEventListener('keydown', e => { if(e.key !== 'Enter') return; e.preventDefault();
+  if(sugList.length && !$('#custSug').classList.contains('hidden')) pickCustomer(sugList[0]); else if(cs.value.trim()) newCustomer(cs.value.trim()); });
+function newCustomer(q){
+  const isPhone = /^[+\d][\d\s\/-]{4,}$/.test(q);
+  Object.assign(order, { custNo:'', custInfo:null, custNew:true, customer: isPhone ? '' : q, phone: isPhone ? q : '' });
+  cs.value = ''; $('#custSug').classList.add('hidden'); save(); renderHead(); updateStart();
+  $(isPhone ? '#custName' : '#custPhone').focus();
+}
+$('#custSug').addEventListener('pointerdown', e => {
+  const n = e.target.closest('[data-new]'); if(n){ e.preventDefault(); newCustomer(cs.value.trim()); return; }
+  const b = e.target.closest('button[data-i]'); if(!b) return; e.preventDefault(); pickCustomer(sugList[+b.dataset.i]); });
 function pickCustomer(c){
   Object.assign(order, { custNo:c.no, customer:c.name, phone:c.phone, street:c.street, street2:c.street2, zip:c.zip, city:c.city, dnote:c.note,
     custInfo:{ no:c.no, orders:c.orders, sum:c.sum, last:c.last, intern:c.intern } });
   if(order.type === 'tisch') order.type = c.street ? 'lieferung' : 'abholung';
+  order.custNew = false; $('#custSearch').value = '';
   $('#custSug').classList.add('hidden'); save(); renderHead();
   toast(`Kunde: ${c.name}`);
 }
 $('#custInfo').addEventListener('click', e => { if(e.target.id !== 'custClear') return;
-  Object.assign(order, { custNo:'', custInfo:null, customer:'', phone:'', street:'', street2:'', zip:'', city:'', dnote:'' }); save(); renderHead(); });
+  Object.assign(order, { custNo:'', custInfo:null, custNew:false, customer:'', phone:'', street:'', street2:'', zip:'', city:'', dnote:'' }); save(); renderHead(); cs.focus(); });
 
 $('#btnNew').onclick = () => {
   if(order.items.length && !confirm('Neue Bestellung beginnen? Die aktuelle Bestellung wird verworfen.')) return;

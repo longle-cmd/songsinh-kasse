@@ -39,16 +39,19 @@
       </div>
       <input id="tableNo" placeholder="Tisch-Nr." inputmode="numeric">
       <div id="custBox" class="cust-box hidden">
-        <div class="row">
-          <input id="custPhone" placeholder="Telefon / Kd-Nr." inputmode="tel" autocomplete="off">
-          <input id="custName" placeholder="Name / Kd-Nr." autocomplete="off">
-        </div>
+        <input id="custSearch" type="search" placeholder="🔍 Kunde suchen: Telefon, Name oder Kd-Nr." autocomplete="off" enterkeyhint="search">
         <div id="custSug" class="sug hidden"></div>
+        <div id="custDetail">
+        <div class="row">
+          <input id="custName" placeholder="Name" autocomplete="off">
+          <input id="custPhone" placeholder="Telefon" inputmode="tel" autocomplete="off">
+        </div>
         <div id="delivBox" class="hidden">
           <div class="row"><input id="custStreet" placeholder="Straße + Nr." autocomplete="off"><input id="custStreet2" placeholder="Zusatz" class="w35" autocomplete="off"></div>
           <div class="row"><input id="custZip" placeholder="PLZ" class="w30" inputmode="numeric" autocomplete="off"><input id="custCity" placeholder="Ort" list="placeList" autocomplete="off"></div>
         </div>
         <input id="custNote" placeholder="Lieferhinweis (z. B. Hintereingang, Klingel …)" autocomplete="off">
+        </div>
         <div id="custInfo" class="cinfo"></div>
       </div>
     </div>

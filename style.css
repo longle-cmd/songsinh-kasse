@@ -381,3 +381,4 @@ button.link{border:none;background:none;padding:0;color:var(--accent);text-decor
   .np-keys .zero{grid-column:span 3}
   .np-keys .abc{grid-column:span 2}
 }
+@media (max-width:700px){ .hist .h-btns{gap:.3rem} .hist .h-btns button{padding:.3rem .5rem;font-size:.85rem} }

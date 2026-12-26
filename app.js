@@ -693,7 +693,7 @@ async function renderHist(){
       <br><span class="muted">${o.items.map(l=>l.qty+'× '+esc(l.nr||l.name)).join(', ')}</span></div><b class="h-sum">${eur(oSum(o))}</b>
       <div class="h-btns"><button type="button" data-no="${o.no}" data-k="r">Rechnung</button><button type="button" data-no="${o.no}" data-k="k">Küche</button>
       ${o.storno ? '' : `<button type="button" data-no="${o.no}" data-k="edit">✎ Ändern</button><button type="button" data-no="${o.no}" data-k="storno" class="danger">Storno</button>`}
-      <button type="button" data-no="${o.no}" data-k="again">↻ Wiederholen</button></div></div>`; }).join('')
+      <button type="button" data-no="${o.no}" data-k="again">↻ Wiederholen</button><button type="button" data-no="${o.no}" data-k="del" class="danger">🗑 Löschen</button></div></div>`; }).join('')
       + `<p><b>Gesamt heute: ${eur(sum)}</b> (${ok.length} Bestellungen${st ? `, ${st} storniert` : ''})</p>` : '<p class="muted">Heute noch keine Bestellungen gedruckt.</p>';
 }
 $('#btnHistory').onclick = async () => { await renderHist(); $('#histDialog').showModal(); };
@@ -713,6 +713,12 @@ $('#histList').addEventListener('click', async e => {
   const o = histCache.find(x => x.no===+b.dataset.no), k = b.dataset.k;
   if(k === 'edit') return loadOrder(o, true);
   if(k === 'again') return loadOrder(o, false);
+  if(k === 'del'){   // ohne Spur entfernen (z. B. Testbestellung, doppelt eingegeben)
+    if(!confirm(`Bestellung #${o.no} (${eur(oSum(o))}) endgültig löschen?\nSie verschwindet ganz aus dem Verlauf und der Tagessumme.`)) return;
+    await Store.unarchive(o).catch(err => alert('Nicht gelöscht: ' + err.message));
+    if(order._no === o.no) resetOrder();
+    await renderHist(); toast(`Bestellung #${o.no} gelöscht`); return;
+  }
   if(k === 'storno'){
     if(!confirm(`Bestellung #${o.no} (${eur(oSum(o))}) stornieren?`)) return;
     o.storno = true; await Store.archive(o).catch(err => alert('Nicht gespeichert: ' + err.message));

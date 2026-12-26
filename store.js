@@ -36,6 +36,7 @@ const local = {
   archive: async o => { const h = LS.get('history', {}); if(h.day !== today()){ h.day = today(); h.list = []; }
     const i = h.list.findIndex(x => x.no === o.no); if(i >= 0) h.list[i] = o; else h.list.push(o); LS.set('history', h); },
   history: async () => { const h = LS.get('history', {}); return h.day === today() ? h.list : []; },
+  unarchive: async o => { const h = LS.get('history', {}); if(h.list){ h.list = h.list.filter(x => x.no !== o.no); LS.set('history', h); } },
   kSearch: async q => Kunden.search(q),
   kUpsert: async (c, total, count) => Kunden.upsert(c, total, count),
   kImport: async buf => Kunden.importBuffer(buf),
@@ -50,6 +51,7 @@ const server = {
   nextNo: async () => (await post('next-no', {})).no,
   archive: o => post('history', o),
   history: () => api('history?day=' + today()),
+  unarchive: o => post('history-delete', { no:o.no, time:o.time }),
   kSearch: q => api('kunden/search?q=' + encodeURIComponent(q)),
   kUpsert: (c, total, count) => post('kunden/upsert', { c, total, count }),
   kImport: async buf => (await api('kunden/import', { method:'POST', body: buf })).count,

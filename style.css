@@ -398,3 +398,8 @@ button.link{border:none;background:none;padding:0;color:var(--accent);text-decor
   #optForm .dlg-actions{display:block;padding:.8rem 1rem max(1.8rem, calc(env(safe-area-inset-bottom) + 1rem))}
   #optForm #optOk{width:100%;height:3.2rem;font-size:1.1rem}
 }
+#optQty::placeholder{color:var(--muted)}
+#optOk.wait{background:var(--muted);border-color:var(--muted)}
+@keyframes need{0%,100%{transform:none}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.qty-row.need{animation:need .3s 2}
+.qty-row.need .qty-lbl{color:var(--accent)}

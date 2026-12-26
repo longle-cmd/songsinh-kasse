@@ -431,3 +431,32 @@ button.link{border:none;background:none;padding:0;color:var(--accent);text-decor
   body.pad-on #app{grid-template-columns:1fr 260px 320px;grid-template-areas:"top top top" "cat pad order" "dish pad order"}
   body.pad-on.cats-off #app{grid-template-areas:"top top top" "dish pad order";grid-template-rows:auto 1fr}
 }
+/* ---------- Ruhigere Farben, Anzeige, Wünsche, Aufleuchten ---------- */
+.np-keys .l{color:var(--ink)!important}
+body.pad-on .pad-toggle{background:#fff!important;color:var(--ink)!important;border-color:var(--ink)!important}
+@media (min-width:701px){ body.pad-on .pad-toggle .lbl::before{content:'✓ '} }
+.np-wish .extra{display:none}
+.np-wish.open .extra{display:block}
+.np-wish .top{background:#fff!important;color:var(--ink)!important;border-color:var(--ink)!important;font-weight:600}
+.np-wish .more{background:none!important;border-style:dashed!important;color:var(--muted)!important}
+.np-display{display:none}
+body.pad-on .np-display{display:flex;align-items:baseline;gap:.7rem;padding:.35rem .6rem;margin-bottom:.45rem;background:var(--ink);color:#fff;border-radius:10px;min-width:0}
+.np-in{font-size:1.7rem;font-weight:700;letter-spacing:.04em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.np-in.empty{opacity:.35}
+.np-hit{font-size:.9rem;opacity:.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.np-hit b{opacity:1;font-weight:600}
+.np-hit .warn{color:#ffb4a8}
+@media (min-width:701px){
+  body.pad-on .np-display{flex-direction:column;align-items:stretch;gap:.1rem;margin:0;padding:.6rem .8rem}
+  .np-in{font-size:2.2rem;line-height:1.1}
+  .np-hit{white-space:normal;font-size:.95rem;line-height:1.3;min-height:2.6em}
+  .np-wish{grid-template-columns:1fr 1fr}
+  .np-wish .more{grid-column:1 / -1;padding:.35rem!important}
+}
+@media (max-width:700px){
+  .np-wish.open{flex-wrap:wrap}
+  body.pad-on .dishes,body.pad-on .dishes.list{padding-bottom:26rem}
+}
+@keyframes flash{0%{background:#fde3de}100%{background:transparent}}
+.cart li.flash{animation:flash 1.6s ease-out}
+@media (max-width:700px){ body.pad-on #toast{bottom:calc(26rem + env(safe-area-inset-bottom))} }

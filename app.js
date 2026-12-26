@@ -99,6 +99,12 @@ function renderDishes(){
       ${it.nr?`<span class="nr">${esc(it.nr)}</span>`:''}<span class="nm">${esc(it.name)}</span>${it.spicy?`<span class="sp">🌶 ${esc(it.spicy)}</span>`:''}<span class="pr">${priceLabel(it)}</span></button>`).join('');
   });
   $('#dishes').innerHTML = html || '<p class="muted">Nichts gefunden.</p>';
+  // Anzeige über dem Ziffernblock: was getippt wurde + Treffer
+  const raw = $('#search').value.trim();
+  $('#npIn').textContent = raw || '–';
+  $('#npIn').classList.toggle('empty', !raw);
+  $('#npHit').innerHTML = !raw ? 'Nummer eintippen' : sel ? `<b>${esc(sel.name)}</b> · ${priceLabel(sel)}`
+    : html ? 'Gericht antippen oder weiter tippen' : '<span class="warn">Keine Nummer gefunden</span>';
   const s = $('#dishes .dish.sel'); if(s) s.scrollIntoView({ block: padOn() ? 'start' : 'nearest' }); else $('#dishes').scrollTop = 0;
 }
 let selMoved = false;
@@ -120,9 +126,14 @@ function setPad(on){
   $('#search').setAttribute('inputmode', on ? 'none' : 'search');
   if(on && MOBILE.matches) $('#search').blur();   // PC: Suchfeld bleibt für die Tastatur nutzbar
 }
-$('#npWish').innerHTML = allItems.filter(it => it.mod).sort((a, b) => wishRank(a.name) - wishRank(b.name)).map(it => `<button data-w="${esc(it.nr)}">${esc(it.name)}</button>`).join('');
+// Wunsch-Knöpfe: die 4 häufigsten immer, die übrigen hinter „Weitere“
+$('#npWish').innerHTML = allItems.filter(it => it.mod).sort((a, b) => wishRank(a.name) - wishRank(b.name))
+  .map(it => `<button data-w="${esc(it.nr)}"${wishRank(it.name) < 99 ? ' class="top"' : ' class="extra"'}>${esc(it.name)}</button>`).join('')
+  + '<button data-more="1" class="more">Weitere Wünsche ▾</button>';
 $('#npWish').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return;
-  const it = allItems.find(x => x.mod && x.nr === b.dataset.w); if(it) addLine(it, [], '', 1); });
+  if(b.dataset.more){ const open = $('#npWish').classList.toggle('open'); b.textContent = open ? 'Weniger ▴' : 'Weitere Wünsche ▾'; return; }
+  const it = allItems.find(x => x.mod && x.nr === b.dataset.w); if(it) addLine(it, [], '', 1);
+  $('#npWish').classList.remove('open'); $('#npWish .more').textContent = 'Weitere Wünsche ▾'; });
 $('#numpad .np-keys').addEventListener('click', e => {
   const b = e.target.closest('button'); if(!b) return;
   const s = $('#search'), k = b.dataset.k;
@@ -227,6 +238,7 @@ $('#optDialog').addEventListener('close', () => {
   if(back) $('#search').focus();   // nächste Nummer direkt eintippen
 });
 
+let flashLine = null;   // zuletzt geänderte Zeile kurz aufleuchten lassen
 function buildLine(it, opts, note, qty){
   const gs = groupsOf(it);
   const optList = opts.map(o => o.g < 0 ? Object.assign({}, o) : ({ g:o.g, c:o.c, group:gs[o.g].name, name:gs[o.g].choices[o.c].name, price:gs[o.g].choices[o.c].price||0, short:gs[o.g].choices[o.c].short, hideKitchen:!!gs[o.g].choices[o.c].hideKitchen }));
@@ -243,7 +255,8 @@ function addLine(it, opts, note, qty){
   const l = buildLine(it, opts, note, qty);
   const same = order.items.find(x => x.key===l.key && x.note===l.note && JSON.stringify(x.opts)===JSON.stringify(l.opts));
   if(same) same.qty += qty; else order.items.push(l);
-  save(); renderCart(); toast(`${qty}× ${it.name} hinzugefügt`);
+  flashLine = same || l;
+  save(); renderCart(); toast(`✓ ${qty}× ${it.nr || it.name}`);
 }
 
 // „Nudeln/gebr. Reis statt Reis“ (201/202) an das zuletzt eingegebene Gericht anheften
@@ -257,10 +270,10 @@ function attachExtra(it, qty){
     const ci = gs[gi].choices.findIndex(c => c.name === it.attach);
     const opts = l.opts.filter(o => o.g !== gi).concat({ g:gi, c:ci }).sort((a,b) => a.g - b.g || a.c - b.c);
     const n = Math.min(qty, l.qty);
-    if(n === l.qty) Object.assign(l, buildLine(def, opts, l.note, l.qty));
-    else { l.qty -= n; order.items.splice(i + 1, 0, buildLine(def, opts, l.note, n)); }   // nur ein Teil der Portionen
+    if(n === l.qty){ Object.assign(l, buildLine(def, opts, l.note, l.qty)); flashLine = l; }
+    else { l.qty -= n; flashLine = buildLine(def, opts, l.note, n); order.items.splice(i + 1, 0, flashLine); }   // nur ein Teil der Portionen
     save(); renderCart();
-    toast(`${n}× ${it.attach || it.name} → ${def.nr ? def.nr + ' ' : ''}${def.name}`);
+    toast(`✓ ${it.attach || it.name} → ${def.nr || def.name}`);
     return true;
   }
   return false;   // kein passendes Gericht → als eigene Zeile
@@ -279,8 +292,8 @@ function attachWish(it){
       if(!opts.some(o => o.g === gi && o.c === ci)) opts.push({ g:gi, c:ci }); }
     else if(!opts.some(o => o.g < 0 && o.name === it.name)) opts.push({ g:-1, name:it.name, price:0, short:it.short });
     opts.sort((a,b) => (a.g < 0) - (b.g < 0) || a.g - b.g || (a.c||0) - (b.c||0));
-    Object.assign(l, buildLine(def, opts, l.note, l.qty));
-    save(); renderCart(); toast(`${it.name} → ${def.nr ? def.nr + ' ' : ''}${def.name}`);
+    Object.assign(l, buildLine(def, opts, l.note, l.qty)); flashLine = l;
+    save(); renderCart(); toast(`✓ ${it.name} → ${def.nr || def.name}`);
     return;
   }
   toast('Erst ein Gericht eingeben, dann den Wunsch.');
@@ -337,6 +350,8 @@ function renderCart(){
       ${(l.opts.length||l.note)?`<div class="o">${l.opts.map(o=>esc(o.name)).join(', ')}${l.note?` <i>„${esc(l.note)}“</i>`:''}</div>`:''}
     </li>`).join('') + '<li class="empty more"><button type="button" class="add-first" id="addFirst"><span>＋</span> Weitere Gerichte</button></li>' : '<li class="empty"><button type="button" class="add-first" id="addFirst"><span>＋</span> Gerichte hinzufügen</button></li>';
   $('#total').textContent = eur(total());
+  const fi = flashLine ? order.items.indexOf(flashLine) : -1; flashLine = null;
+  if(fi >= 0){ const li = ul.querySelector(`li[data-i="${fi}"]`); if(li){ li.classList.add('flash'); li.scrollIntoView({ block:'nearest' }); } }
   updateStart();
   const z = zoneFor(order), min = z ? z.min : (+String(settings.minOrder||'').replace(',', '.') || 0), miss = min - foodTotal();
   $('#minHint').textContent = order.type === 'lieferung' && order.items.length && miss > 0.001 ? `Mindestbestellwert${z ? ' ' + z.place : ''} ${eur(min)} – es fehlen ${eur(miss)}` : '';

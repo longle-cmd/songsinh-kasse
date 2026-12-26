@@ -177,7 +177,7 @@ function openItem(it, editIndex = null, askQty = false, preset = null, qty = 0){
         if(!multi) return `<label class="choice tile"><input type="radio" name="g${gi}" value="${ci}" ${checked?'checked':''} ${req?'required':''}>
           <span>${c.nr?`<small>#${esc(c.nr)}</small>`:''}<b>${esc(c.name)}</b><em>${g.surcharge ? (c.price ? '+ ' + eur(c.price) : 'inklusive') : eur(it.price + (c.price||0))}</em></span></label>`;
         if(g.tiles) return `<label class="choice tile wish${c.name.length > 18 ? ' wide' : ''}"><input type="checkbox" name="g${gi}" value="${ci}" ${checked?'checked':''}>
-          <span><b>${esc(c.name)}</b>${c.code?`<small>${esc(c.code)}</small>`:''}</span></label>`;
+          <span><b>${esc(c.name)}</b></span></label>`;
         return `<label class="choice"><input type="checkbox" name="g${gi}" value="${ci}" ${checked?'checked':''}>
         <span>${esc(c.name)}${c.price?` ${c.price>0?'+':''}${eur(c.price)}`:''}</span></label>`;
       }).join('') + `</div></fieldset>`;

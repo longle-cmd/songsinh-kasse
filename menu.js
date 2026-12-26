@@ -3,9 +3,9 @@
 window.MENU = {
  "restaurant": {
   "name": "Song Sinh Asia Imbiss",
-  "addr1": "Friedrich-Huth-Straße 2A",
+  "addr1": "Friedrich-Huth-Straße 2a",
   "addr2": "21698 Harsefeld",
-  "phone": "04164 897725"
+  "phone": "04164 897724"
  },
  "groups": {
   "beilage": {

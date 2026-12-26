@@ -9,7 +9,7 @@ const LS = { get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch
 
 const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const defaults = { name:M.restaurant?.name||'Restaurant', addr1:M.restaurant?.addr1||'', addr2:M.restaurant?.addr2||'',
-  phone:M.restaurant?.phone||'', taxId:'', footer:'Vielen Dank für Ihren Besuch!', paper:'80', kitchenSize:'normal',
+  phone:M.restaurant?.phone||'', taxId:'43/126/14503', footer:'Wir wünschen Ihnen einen guten Appetit', paper:'80', kitchenSize:'normal',
   kitchenCopyPerCategory:true, clearAfterPrint:true, nextNo:1, showLogo:true, logoWidth:'25', minOrder:'10', mapsQR:true, lunchAlways:false,
   kitchenPrinter:IOS?'tpa':'epson', receiptPrinter:IOS?'tpa':'epson', epsonIp:'192.168.178.24', epsonCols:'42',
   callMonitor:false, fritzHost:'fritz.box',
@@ -18,7 +18,7 @@ const DEFAULT_LOGO = window.DEFAULT_LOGO || '';
 let logoUrl = null;
 const logoSrc = () => logoUrl || DEFAULT_LOGO;
 let settings = Object.assign({}, defaults);
-const EMPTY = { started:false, custNew:false, feeManual:false, card:false, table:'', customer:'', phone:'', street:'', street2:'', zip:'', city:'', dnote:'', custNo:'', custInfo:null, note:'', items:[] };
+const EMPTY = { when:'', whenM:'', started:false, custNew:false, feeManual:false, card:false, table:'', customer:'', phone:'', street:'', street2:'', zip:'', city:'', dnote:'', custNo:'', custInfo:null, note:'', items:[] };
 let order = Object.assign({ type:'tisch' }, JSON.parse(JSON.stringify(EMPTY)), LS.get('order', {}));   // Kopie, nie die Vorlage selbst   // offene Bestellung bleibt je Gerät
 const today = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset()*60000).toISOString().slice(0,10); };  // Ortszeit
 
@@ -104,7 +104,8 @@ function renderDishes(){
   if(padField()) updPadDisplay();
   else { $('#npIn').textContent = raw || '–';
   $('#npIn').classList.toggle('empty', !raw);
-  $('#npHit').innerHTML = !raw ? 'Nummer eintippen' : sel ? `<b>${esc(sel.name)}</b> · ${priceLabel(sel)}`
+  const sqn = splitQty(raw).n, pre = sqn ? `<b>${sqn}×</b> ` : '';
+  $('#npHit').innerHTML = !raw ? 'Nummer eintippen' : sqn && !q ? `${sqn}× – jetzt Nummer eintippen` : sel ? `${pre}<b>${esc(sel.name)}</b> · ${priceLabel(sel)}`
     : html ? 'Gericht antippen oder weiter tippen' : '<span class="warn">Keine Nummer gefunden</span>'; }
   const s = $('#dishes .dish.sel'); if(s) s.scrollIntoView({ block: padOn() ? 'start' : 'nearest' }); else $('#dishes').scrollTop = 0;
 }
@@ -161,6 +162,7 @@ $('#numpad .np-keys').addEventListener('click', e => {
   const f = padField(), s = f || $('#search'), k = b.dataset.k;
   if(k === 'ok'){ s.dispatchEvent(new KeyboardEvent('keydown', { key:'Enter', bubbles:true, cancelable:true })); if(f) setTimeout(updPadDisplay, 50); return; }
   if(k === 'abc'){ if(!f) setPad(false); s.focus(); return; }
+  if(k === '×' && (f || !/^\d{1,2}$/.test(s.value.trim()))){ toast('Erst Menge, dann × und Nummer: z. B. 3 × 54'); return; }
   s.value = k === 'bs' ? s.value.slice(0, -1) : s.value + k;
   s.dispatchEvent(new Event('input', { bubbles:true }));
   if(f){ if(document.activeElement !== f && !MOBILE.matches) f.focus(); updPadDisplay(); setTimeout(updPadDisplay, 300); }
@@ -368,7 +370,7 @@ function renderCart(){
   const ul = $('#cart');
   ul.innerHTML = order.items.length ? order.items.map((l,i) => `<li data-i="${i}">
       <div class="q"><button data-a="minus">−</button><b>${l.qty}</b><button data-a="plus">+</button></div>
-      <div class="t" data-a="edit" style="cursor:pointer" title="Antippen: Optionen ändern">${l.nr?esc(l.nr)+'. ':''}${esc(l.name)}</div>
+      <div class="t" data-a="edit" title="${esc(l.name)} – antippen: ändern">${l.nr?`<b class="cnr">${esc(l.nr)}</b> `:''}${esc(l.name)}</div>
       <div class="p">${eur(l.unit*l.qty)}</div>
       ${(l.opts.length||l.note)?`<div class="o">${l.opts.map(o=>esc(o.name)).join(', ')}${l.note?` <i>„${esc(l.note)}“</i>`:''}</div>`:''}
     </li>`).join('') + '<li class="empty more"><button type="button" class="add-first" id="addFirst"><span>＋</span> Weitere Gerichte</button></li>' : '<li class="empty"><button type="button" class="add-first" id="addFirst"><span>＋</span> Gerichte hinzufügen</button></li>';
@@ -418,6 +420,7 @@ function renderHead(){
   $('#tableNo').classList.toggle('hidden', order.type!=='tisch');
   $('#custBox').classList.toggle('hidden', order.type==='tisch');
   $('#delivBox').classList.toggle('hidden', order.type!=='lieferung');
+  renderWhen();
   CUST_FIELDS.forEach(([sel,k]) => $(sel).value = order[k] || '');
   const known = !!(order.custNo || order.custNew || order.phone || order.customer);
   $('#custSearch').classList.toggle('hidden', known);
@@ -540,39 +543,75 @@ function custLines(o){
   return L;
 }
 
+// ---------- Abhol-/Lieferzeit ----------
+const hhmm = d => d.toLocaleTimeString('de-DE', { hour:'2-digit', minute:'2-digit' });
+function renderWhen(){
+  $('#whenRow').classList.toggle('hidden', order.type === 'tisch');
+  $('#whenRow .when-l').textContent = order.type === 'lieferung' ? 'Lieferzeit' : 'Abholzeit';
+  document.querySelectorAll('#whenRow [data-m]').forEach(b => b.classList.toggle('on', String(order.whenM || '0') === b.dataset.m));
+  $('#whenShow').textContent = order.when ? order.when + ' Uhr' : '';
+}
+$('#whenRow').addEventListener('click', e => {
+  const b = e.target.closest('[data-m]'); if(!b) return; const m = b.dataset.m;
+  if(m === '0'){ order.when = ''; order.whenM = ''; }
+  else if(m === 't'){
+    const v = prompt('Uhrzeit (z. B. 18:30 oder 1830):', order.when || ''); if(v == null) return;
+    const x = v.replace(/\D/g, ''); if(!x){ order.when = ''; order.whenM = ''; }
+    else { const h = +(x.length <= 2 ? x : x.slice(0, x.length - 2)), mi = x.length <= 2 ? 0 : +x.slice(-2);
+      if(h > 23 || mi > 59) return toast('Ungültige Uhrzeit');
+      order.when = String(h).padStart(2, '0') + ':' + String(mi).padStart(2, '0'); order.whenM = 't'; }
+  } else { const d = new Date(Date.now() + m * 60000); d.setMinutes(Math.ceil(d.getMinutes() / 5) * 5, 0, 0);
+    order.when = hhmm(d); order.whenM = m; }
+  save(); renderWhen();
+});
+
 // ---------- Drucken ----------
 const typeLabel = o => o.type==='tisch' ? `Tisch ${o.table||'–'}` : o.type==='abholung' ? 'ABHOLUNG' : 'LIEFERUNG';
 const fmtDate = d => d.toLocaleDateString('de-DE') + ' ' + d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
 
+// Bon-Layout wie bisher in WinOrder (ohne TSE)
+const TAXL = r => +r === 19 ? 'A' : 'B';                     // A = 19 %, B = 7 %
+const boNr = o => `${o.no} / ${String(new Date(o.time).getFullYear()).slice(2)}`;
+const isFee = l => l.cat === 'lieferkosten';
+function custBlock(o){                                       // Name, Adresse, Tel, Kunden-Nr.
+  if(o.type === 'tisch') return { addr:[], tel:[] };
+  const addr = [o.customer, ...(o.type === 'lieferung' ? [o.street, o.street2, [o.zip, o.city].filter(Boolean).join(' ')] : [])].filter(Boolean);
+  const tel = [o.phone && 'Tel  ' + o.phone, o.custNo && 'Kunden-Nr.  ' + o.custNo].filter(Boolean);
+  return { addr, tel, note: o.type === 'lieferung' ? o.dnote : '' };
+}
+function custHTML(o){ const c = custBlock(o); if(!c.addr.length && !c.tel.length) return '';
+  return `<div class="cust">${c.addr.map(esc).join('<br>')}${c.tel.length ? `<div class="tel">${c.tel.map(esc).join('<br>')}</div>` : ''}${c.note ? `<div><b>${esc(c.note)}</b></div>` : ''}</div>`; }
+const vbHTML = o => o.when && o.type !== 'tisch' ? `<div class="vb">Vorbestellung zu&nbsp; ${esc(o.when)} Uhr</div>` : '';
 function receiptHTML(o){
-  const d = new Date(o.time);
-  const rows = o.items.map(l => `<tr><td class="q"><b>${l.qty}×</b></td><td>${l.nr?'<b>'+esc(l.nr)+'</b> ':''}${esc(l.name)}${
+  const d = new Date(o.time), uhr = d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
+  const rows = o.items.map(l => isFee(l)
+    ? `<tr><td></td><td>Lieferpauschale</td><td class="r">${eur(l.unit*l.qty)} ${TAXL(l.tax)}</td></tr>`
+    : `<tr><td class="q">${l.qty}</td><td>${l.nr?'('+esc(l.nr)+') ':''}${esc(l.name)}${
       l.opts.length?`<div class="opt">${l.opts.map(x=>esc(x.name)+(x.price?` (${x.price>0?'+':''}${eur(x.price)})`:'')).join('<br>')}</div>`:''}${
-      l.qty>1?`<div class="opt">à ${eur(l.unit)}</div>`:''}</td><td class="r">${eur(l.unit*l.qty)} ${l.tax===19?'B':'A'}</td></tr>`).join('');
+      l.qty>1?`<div class="opt">à ${eur(l.unit)}</div>`:''}</td><td class="r">${eur(l.unit*l.qty)} ${TAXL(l.tax)}</td></tr>`).join('');
   const byTax = {};
   o.items.forEach(l => byTax[l.tax] = (byTax[l.tax]||0) + l.unit*l.qty);
   const sum = o.items.reduce((s,l)=>s+l.unit*l.qty,0);
-  const taxRows = Object.keys(byTax).sort().map(r => { const b=byTax[r], n=b/(1+r/100);
-    return `<tr class="small"><td>${r==19?'B':'A'} ${r}% MwSt</td><td class="r">Netto ${eur(n)}</td><td class="r">MwSt ${eur(b-n)}</td></tr>`; }).join('');
-  return `<div class="ticket receipt">
+  const taxRows = Object.keys(byTax).sort((a,b) => b - a).map(r => { const b=byTax[r], n=b/(1+r/100);
+    return `<tr><td>${r}% MwSt. (${TAXL(r)})</td><td class="r">${eur(b)}</td><td class="r">${eur(b-n)}</td></tr>`; }).join('');
+  return `<div class="ticket receipt wo">
     ${settings.showLogo?`<img class="logo" src="${esc(logoSrc())}" style="width:${+settings.logoWidth||35}mm" alt="">`:''}
     <div class="c big">${esc(settings.name)}</div>
-    <div class="c">${esc(settings.addr1)}${settings.addr2?'<br>'+esc(settings.addr2):''}${settings.phone?'<br>Tel. '+esc(settings.phone):''}</div>
-    ${settings.taxId?`<div class="c small">St.-Nr.: ${esc(settings.taxId)}</div>`:''}
-    <div class="hr"></div>
-    <div><b>Rechnung Nr. ${o.no}</b> · ${typeLabel(o)}</div>
-    <div class="small">${fmtDate(d)}</div>
-    ${o.custLines&&o.custLines.length?`<div class="hr"></div><div class="cust">${o.type==='lieferung'?'<b>Lieferung an:</b><br>':''}${o.custLines.map(esc).join('<br>')}</div>`:''}
-    ${o.custNo&&o.type!=='tisch'?`<div><b>Kunden-Nr. ${esc(o.custNo)}</b></div>`:''}
-    <div class="hr"></div>
-    <table>${rows}</table>
-    <div class="hr2"></div>
-    <table><tr class="tot"><td>SUMME</td><td class="r">${eur(sum)}</td></tr></table>
-    ${o.type==='abholung' && o.card ? '<div class="c"><b>Zahlung: Kartenzahlung</b></div>' : ''}
-    <div class="hr"></div>
-    <table>${taxRows}</table>
+    <div class="hr1"></div>
+    <div class="c">${[settings.addr1, settings.addr2].filter(Boolean).map(esc).join('&nbsp;&nbsp; ')}${settings.phone?'<br>Telefon '+esc(settings.phone):''}</div>
+    ${custHTML(o)}
+    ${vbHTML(o)}
+    <table class="meta"><tr><td><b>RE / AN-Nr.:</b></td><td><b>${boNr(o)}</b></td><td></td></tr>
+      <tr><td>Datum:</td><td>${d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'2-digit'})}</td><td class="r">${uhr} Uhr</td></tr>
+      ${o.type==='tisch' ? `<tr><td>Tisch:</td><td><b>${esc(o.table||'–')}</b></td><td></td></tr>` : ''}</table>
+    <div class="sec">RECHNUNG${o.type==='abholung' ? ' · Abholung' : o.type==='lieferung' ? ' · Lieferung' : ''}</div>
+    <table class="items">${rows}</table>
+    <div class="hr1"></div>
+    <table><tr class="tot"><td>Rechnungsbetrag</td><td class="r">${eur(sum)}</td></tr></table>
+    ${o.type==='abholung' && o.card ? '<div><b>Zahlung: Kartenzahlung</b></div>' : ''}
+    <table class="tax">${taxRows}</table>
     ${qrHTML(o)}
-    <div class="hr"></div>
+    ${settings.taxId?`<div class="c">Steuernummer&nbsp;&nbsp; ${esc(settings.taxId)}</div>`:''}
     <div class="c">${esc(settings.footer)}</div>
   </div>`;
 }
@@ -592,21 +631,22 @@ function qrHTML(o){
 }
 function kitchenHTML(o){
   const d = new Date(o.time);
-  const items = o.items.filter(l => l.kitchen || !settings.kitchenCopyPerCategory);
+  const items = o.items.filter(l => !isFee(l) && (l.kitchen || !settings.kitchenCopyPerCategory));
   if(!items.length) return '';
-  return `<div class="ticket kitchen ${settings.kitchenSize}">
-    <div class="hd">${o.storno ? 'STORNO' : 'KÜCHE'} · #${o.no}</div>
+  return `<div class="ticket kitchen wo ${settings.kitchenSize}">
     ${o.storno ? '<div class="c"><span class="inv">ALLES STORNIERT – NICHT KOCHEN</span></div>' : o.edited ? '<div class="c"><span class="inv">GEÄNDERTE BESTELLUNG</span></div>' : ''}
-    <div class="c"><span class="inv">${esc(typeLabel(o))}</span></div>
-    <div class="c">${fmtDate(d)}</div>
-    ${o.custLines&&o.custLines.length?`<div class="cust">${o.custLines.map(esc).join('<br>')}</div>`:''}
-    <div class="hr2"></div>
-    ${items.map(l => `<div class="item">${l.qty}× ${l.nr?esc(l.nr)+' ':''}${esc(l.short||l.name)}
-       ${l.opts.filter(x=>!x.hideKitchen).map(x=>`<div class="opt">– ${esc(x.short||x.name)}</div>`).join('')}
-       ${l.note?`<div class="opt"><b>!! ${esc(l.note)}</b></div>`:''}</div>`).join('<div class="hr"></div>')}
+    ${custHTML(o)}
+    ${vbHTML(o)}
+    <table class="meta"><tr><td><b>Bestellung:</b></td><td><b>${boNr(o)}</b></td></tr>
+      <tr><td>Bestellzeit</td><td>${d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})} Uhr</td></tr></table>
+    <div class="sec">${o.storno ? 'STORNO' : 'KÜCHENBON'} · ${esc(typeLabel(o))}</div>
+    ${items.map(l => `<div class="item"><span class="kq">${l.qty}</span> ${l.nr?'('+esc(l.nr)+') ':''}${esc(l.short||l.name)}
+       ${l.opts.filter(x=>!x.hideKitchen).map(x=>`<div class="opt">${esc(x.short||x.name)}</div>`).join('')}
+       ${l.note?`<div class="opt"><b>!! ${esc(l.note)}</b></div>`:''}</div>`).join('')}
     ${o.note?`<div class="note">${esc(o.note)}</div>`:''}
   </div>`;
 }
+window.__bon = { receiptHTML: o => receiptHTML(o), kitchenHTML: o => kitchenHTML(o) };   // Vorschau/Test
 // Jeder Zettel = eigener Druckauftrag → der Star-Treiber schneidet am Ende jedes Auftrags ab.
 let printing = false;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -734,6 +774,7 @@ async function renderHist(){
   $('#histList').innerHTML = list.length ? list.slice().reverse().map(o => {
     const who = [o.type === 'tisch' ? '' : o.customer || o.phone, o.type === 'lieferung' ? o.city : ''].filter(Boolean).join(' · ');
     return `<div class="hist${o.storno ? ' storno' : ''}"><div class="h-main"><b>#${o.no}</b> · ${esc(typeLabel(o))} · ${new Date(o.time).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})}
+      ${o.when && o.type !== 'tisch' ? ` · <b>⏰ ${esc(o.when)}</b>` : ''}
       ${o.storno ? ' · <b class="red">STORNIERT</b>' : o.edited ? ' · <span class="muted">geändert</span>' : ''}
       ${who || (o.type==='abholung' && o.card) ? `<br><span>${esc(who)}${o.type==='abholung' && o.card ? `${who ? ' · ' : ''}💳 Karte` : ''}</span>` : ''}
       <br><span class="muted">${o.items.map(l=>l.qty+'× '+esc(l.nr||l.name)).join(', ')}</span></div><b class="h-sum">${eur(oSum(o))}</b>
@@ -747,7 +788,7 @@ $('#btnHistory').onclick = async () => { await renderHist(); $('#histDialog').sh
 function loadOrder(o, keepNo){
   if(order.items.length && !confirm('Die offene Bestellung wird verworfen. Weiter?')) return false;
   const c = JSON.parse(JSON.stringify(o));
-  ['no','time','custLines','storno'].forEach(k => delete c[k]);
+  ['no','time','custLines','storno'].forEach(k => delete c[k]); if(!keepNo){ c.when = ''; c.whenM = ''; }
   order = Object.assign(JSON.parse(JSON.stringify(EMPTY)), c, { started:true, custInfo:null, feeManual:true },
     keepNo ? { _no:o.no, _custCounted:true, edited:true } : { _no:undefined, _custCounted:false, edited:false });
   save(); renderHead(); renderCart(); $('#histDialog').close(); document.body.classList.add('show-order');
@@ -805,9 +846,35 @@ function showCall(call){
   try { navigator.vibrate && navigator.vibrate(200); } catch {}
 }
 $('#btnCallTest').onclick = async () => {
-  if(Store.mode !== 'server') return alert('Die Anrufererkennung funktioniert nur mit dem Kassen-Server (start-server.bat).');
-  $('#setDialog').close(); await Store.callTest($('#callTestNo').value || '04164 5726');
+  const nr = $('#callTestNo').value || '04164 5726';
+  $('#setDialog').close();
+  if(Store.mode === 'server') return Store.callTest(nr);
+  try { const r = await fetch(HELPER + '/test?nr=' + encodeURIComponent(nr)); if(!r.ok) throw 0;
+        if(!helperES) helperCall({ time:Date.now(), number:nr }); }
+  catch { toast('Anruf-Helfer läuft nicht – Test nur in der Kasse'); helperCall({ time:Date.now(), number:nr }); }
 };
+// ---------- Anruferkennung ohne Server: Anruf-Helfer auf dem Kassen-PC (anrufe.js, http://127.0.0.1:8765) ----------
+const HELPER = 'http://127.0.0.1:8765';
+let helperES = null;
+async function helperCall(c){
+  const d = window.Kunden ? Kunden.digits(c.number) : String(c.number || '').replace(/\D/g, '');
+  let hits = [];
+  if(d.length >= 5){
+    const L = window.Kunden ? Kunden.all() : await Store.kSearch(d).catch(() => []);
+    const dg = p => window.Kunden ? Kunden.digits(p) : String(p || '').replace(/\D/g, '');
+    hits = L.filter(k => dg(k.phone) === d);
+    if(!hits.length) hits = L.filter(k => { const p = dg(k.phone); return p.length >= 5 && (p.endsWith(d) || d.endsWith(p)); });
+  }
+  showCall({ ...c, customers: hits.slice(0, 3) });
+}
+function connectHelper(){
+  if(helperES){ helperES.close(); helperES = null; }
+  if(Store.mode === 'server' || !settings.callMonitor || !window.EventSource) return;
+  helperES = new EventSource(HELPER + '/events?host=' + encodeURIComponent(settings.fritzHost || 'fritz.box'));
+  helperES.addEventListener('call', e => { try { helperCall(JSON.parse(e.data)); } catch {} });
+}
+const helperStatus = () => fetch(HELPER + '/status?host=' + encodeURIComponent(settings.fritzHost || 'fritz.box')).then(r => r.json())
+  .catch(() => ({ status: 'Anruf-Helfer läuft nicht (Schritt 1)' }));
 
 // ---------- Einstellungen ----------
 let shownNextNo = null;
@@ -817,7 +884,7 @@ $('#btnSettings').onclick = async () => {
   shownNextNo = String(settings.nextNo);
   $('#custCount').textContent = (await Store.kCount().catch(() => 0)).toLocaleString('de-DE') + ' Kunden gespeichert';
   Store.info().then(i => $('#phoneUrl').innerHTML = i && i.urls.length ? `📱 Am iPhone in Safari öffnen: <b>${i.urls.map(esc).join(' oder ')}</b>` : '').catch(() => {});
-  Store.callStatus().then(c => $('#callStatus').textContent = 'Status: ' + c.status).catch(() => {});
+  (Store.mode === 'server' ? Store.callStatus() : helperStatus()).then(c => $('#callStatus').textContent = 'Status: ' + c.status).catch(() => {});
   $('#modeInfo').textContent = Store.mode === 'server' ? '🟢 Server-Modus: Daten werden mit allen Geräten geteilt.' : '⚪ Lokal: Daten nur in diesem Browser.';
   const f = $('#setForm');
   Object.entries(settings).forEach(([k,v]) => { const el=f.elements[k]; if(!el) return; if(el.type==='checkbox') el.checked=!!v; else el.value=v; });
@@ -865,7 +932,7 @@ $('#setDialog').addEventListener('close', () => {
   const payload = Object.assign({}, settings);
   if(String(settings.nextNo) === shownNextNo) delete payload.nextNo;   // Zähler nicht versehentlich zurücksetzen
   Store.saveSettings(payload).then(() => toast('Gespeichert')).catch(e => alert('Nicht gespeichert: ' + e.message));
-  applyBrand();
+  applyBrand(); connectHelper();
   if(!lunchOpen() && activeCat === LUNCH_CAT) activeCat = null; renderCategories(); renderDishes();
 });
 $('#btnEpsonFind').onclick = async () => {
@@ -921,10 +988,17 @@ function toast(t){ const el=$('#toast'); el.textContent=t; el.classList.add('sho
     Store.saveSettings({ logoWidth:'25', logoSmallV1:true }).catch(() => {}); }
   if(!settings.kitchenSmallV1){ Object.assign(settings, { kitchenSize:'normal', kitchenSmallV1:true });
     Store.saveSettings({ kitchenSize:'normal', kitchenSmallV1:true }).catch(() => {}); }
+  if(!settings.bonWOv1){   // Bon-Angaben wie auf dem bisherigen WinOrder-Bon
+    const up = { bonWOv1:true };
+    if(!settings.taxId) up.taxId = '43/126/14503';
+    if(!settings.footer || settings.footer === 'Vielen Dank für Ihren Besuch!') up.footer = 'Wir wünschen Ihnen einen guten Appetit';
+    if(settings.phone === '04164 897725') up.phone = '04164 897724';
+    if(settings.addr1 === 'Friedrich-Huth-Straße 2A') up.addr1 = 'Friedrich-Huth-Straße 2a';
+    Object.assign(settings, up); Store.saveSettings(up).catch(() => {}); }
   logoUrl = await Store.getLogo().catch(() => null);
   applyBrand(); renderCategories(); renderDishes(); renderHead(); renderCart();
   document.body.classList.toggle('server-mode', Store.mode === 'server');
-  Store.onCall(showCall);
+  Store.onCall(showCall); connectHelper();
 // Erster Start: Küchenzettel geht auf den Epson, aber noch keine IP → Einstellungen öffnen
 if([settings.kitchenPrinter, settings.receiptPrinter].includes('epson') && !settings.epsonIp){
   await $('#btnSettings').onclick();

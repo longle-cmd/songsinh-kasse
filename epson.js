@@ -70,71 +70,88 @@ function loadLogo(src, widthDots){
 const typeLabel = o => o.type==='tisch' ? `Tisch ${o.table||'-'}` : o.type==='abholung' ? 'ABHOLUNG' : 'LIEFERUNG';
 const fmtDate = d => d.toLocaleDateString('de-DE') + ' ' + d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
 
+// Bon-Layout wie bisher in WinOrder (ohne TSE): A = 19 %, B = 7 %
+const TAXL = r => +r === 19 ? 'A' : 'B';
+const boNr = o => `${o.no} / ${String(new Date(o.time).getFullYear()).slice(2)}`;
+const isFee = l => l.cat === 'lieferkosten';
+const uhr = d => d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
+function cust(b, o){
+  if(o.type === 'tisch') return;
+  const addr = [o.customer, ...(o.type === 'lieferung' ? [o.street, o.street2, [o.zip, o.city].filter(Boolean).join(' ')] : [])].filter(Boolean);
+  const tel = [o.phone && 'Tel  ' + o.phone, o.custNo && 'Kunden-Nr.  ' + o.custNo].filter(Boolean);
+  if(!addr.length && !tel.length) return;
+  b.style().feed(1); addr.forEach(l => wrap(l, b.cols).forEach(t => b.text(t)));
+  if(tel.length){ b.feed(1); tel.forEach(t => b.text(t)); }
+  if(o.type === 'lieferung' && o.dnote){ b.style({ bold:true }); wrap(o.dnote, b.cols).forEach(t => b.text(t)); }
+  b.style();
+}
+function vb(b, o){ if(o.when && o.type !== 'tisch'){ b.feed(1).style({ bold:true, h:2 }).text(`Vorbestellung zu  ${o.when} Uhr`).style(); } }
+function two(b, l, r, bold){ const w = Math.floor(b.cols * .55); b.style({ bold:!!bold }).text(l + ' '.repeat(Math.max(1, w - l.length)) + r); }
+function sec(b, t){ b.feed(1).style({ bold:true, w:2, h:1 }).text(t); b.line(); }
+
 async function receipt(o, S, logoSrc){
-  const b = new B(+S.epsonCols || 42);
+  const b = new B(+S.epsonCols || 42), d = new Date(o.time);
   if(S.showLogo) b.image(await loadLogo(logoSrc, Math.round((+S.logoWidth || 35) * 7.1)));  // 180 dpi ≈ 7,1 Punkte/mm
-  b.style({ align:'center', w:2, h:2, bold:true });
-  wrap(S.name, Math.floor(b.cols/2)).forEach(l => b.text(l));
+  b.style({ align:'center', w:1, h:2, bold:true });
+  wrap(S.name, b.cols).forEach(l => b.text(l));
+  b.line();
   b.style({ align:'center' });
-  [S.addr1, S.addr2, S.phone && 'Tel. ' + S.phone, S.taxId && 'St.-Nr.: ' + S.taxId].filter(Boolean).forEach(l => b.text(l));
-  b.line();
-  b.style({ bold:true }).text(`Rechnung Nr. ${o.no} - ${typeLabel(o)}`);
-  b.style().text(fmtDate(new Date(o.time)));
-  const cl = o.custLines || [o.customer, o.type === 'lieferung' && o.address].filter(Boolean);
-  if(cl.length){ b.line(); if(o.type === 'lieferung') b.style({ bold:true }).text('Lieferung an:'); b.style(); cl.forEach(l => wrap(l, b.cols).forEach(t => b.text(t))); }
-  if(o.custNo && o.type !== 'tisch') b.style({ bold:true }).text(`Kunden-Nr. ${o.custNo}`);
-  b.line();
+  wrap([S.addr1, S.addr2].filter(Boolean).join('   '), b.cols).forEach(l => b.text(l));
+  if(S.phone) b.text('Telefon ' + S.phone);
+  b.style();
+  cust(b, o); vb(b, o);
+  b.feed(1);
+  two(b, 'RE / AN-Nr.:', boNr(o), true);
+  two(b, 'Datum:', d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'2-digit'}) + '   ' + uhr(d) + ' Uhr');
+  if(o.type === 'tisch') two(b, 'Tisch:', String(o.table || '-'), true);
+  sec(b, 'RECHNUNG' + (o.type === 'abholung' ? ' - Abholung' : o.type === 'lieferung' ? ' - Lieferung' : ''));
   o.items.forEach(l => {
-    // Menge und Artikelnummer fett
-    const pre = `${l.qty}x${l.nr ? ' ' + l.nr : ''}`, right = `${money(l.unit*l.qty)} ${l.tax===19?'B':'A'}`;
-    wrap(pre + ' ' + l.name, b.cols - right.length - 1).forEach((t, i) => {
-      if(i) return b.text(t);
-      const rest = t.slice(pre.length);
-      b.seg(pre, true).seg(rest + ' '.repeat(Math.max(1, b.cols - t.length - right.length)), false).text(right);
-    });
-    l.opts.forEach(x => lr(b, x.name + (x.price ? ` (${x.price>0?'+':''}${money(x.price)})` : ''), '', '    '));
-    if(l.qty > 1) b.text(`    a ${money(l.unit)}`);
+    const right = `${money(l.unit*l.qty)} EUR ${TAXL(l.tax)}`;
+    if(isFee(l)) return lr(b, 'Lieferpauschale', right, '   ');
+    const pre = String(l.qty).padEnd(2) + ' ' + (l.nr ? `(${l.nr}) ` : '');
+    wrap(pre + l.name, b.cols - right.length - 1).forEach((t, i) => b.style().text(i ? '   ' + t : t + ' '.repeat(Math.max(1, b.cols - t.length - right.length)) + right));
+    l.opts.forEach(x => lr(b, x.name + (x.price ? ` (${x.price>0?'+':''}${money(x.price)})` : ''), '', '      '));
+    if(l.qty > 1) b.text(`      a ${money(l.unit)}`);
   });
-  b.line('=');
+  b.line();
   const sum = o.items.reduce((s,l)=>s+l.unit*l.qty, 0);
-  b.style({ w:2, h:2, bold:true });
-  const half = Math.floor(b.cols/2), st = 'SUMME', amt = money(sum) + ' EUR';
-  b.text(st + ' '.repeat(Math.max(1, half - st.length - amt.length)) + amt);
-  if(o.type === 'abholung' && o.card) b.style({ align:'center', bold:true }).text('Zahlung: Kartenzahlung');
-  b.line();
+  b.style({ bold:true, h:2 }); lr(b, 'Rechnungsbetrag', money(sum) + ' EUR');
+  b.style();
+  if(o.type === 'abholung' && o.card) b.style({ bold:true }).text('Zahlung: Kartenzahlung').style();
   const byTax = {}; o.items.forEach(l => byTax[l.tax] = (byTax[l.tax]||0) + l.unit*l.qty);
-  Object.keys(byTax).sort().forEach(r => { const br = byTax[r], n = br/(1+r/100);
-    lr(b, `${r==19?'B':'A'} ${r}% MwSt`, `Netto ${money(n)}  MwSt ${money(br-n)}`); });
+  Object.keys(byTax).sort((a, c) => c - a).forEach(r => { const br = byTax[r], n = br/(1+r/100);
+    lr(b, `${r}% MwSt. (${TAXL(r)})`, `${money(br).padStart(8)} EUR ${money(br-n).padStart(7)} EUR`); });
   const maps = S.mapsQR !== false && window.mapsURL && window.mapsURL(o);
-  if(maps){ b.line(); b.qr(maps); b.style({ align:'center' }).text('Navigation: QR-Code scannen'); }
-  b.line();
-  b.style({ align:'center' }); wrap(S.footer, b.cols).forEach(l => b.text(l));
+  if(maps){ b.feed(1); b.qr(maps); }
+  b.style({ align:'center' });
+  if(S.taxId) b.text('Steuernummer  ' + S.taxId);
+  wrap(S.footer, b.cols).forEach(l => b.text(l));
   return b.cut().xml();
 }
 
 function kitchen(o, S){
-  const items = o.items.filter(l => l.kitchen || !S.kitchenCopyPerCategory);
+  const items = o.items.filter(l => !isFee(l) && (l.kitchen || !S.kitchenCopyPerCategory));
   if(!items.length) return null;
-  const b = new B(+S.epsonCols || 42);
+  const b = new B(+S.epsonCols || 42), d = new Date(o.time);
   const size = S.kitchenSize === 'xl' ? { w:2, h:2 } : S.kitchenSize === 'large' ? { w:1, h:2 } : { w:1, h:1 };
   const cols = Math.floor(b.cols / size.w);
-  b.style({ align:'center', w:2, h:2, bold:true }).text(`${o.storno ? 'STORNO' : 'KÜCHE'} #${o.no}`);
   if(o.storno) b.style({ align:'center', w:1, h:2, bold:true, rev:true }).text(' ALLES STORNIERT - NICHT KOCHEN ');
   else if(o.edited) b.style({ align:'center', w:1, h:2, bold:true, rev:true }).text(' GEÄNDERTE BESTELLUNG ');
-  b.style({ align:'center', w:2, h:1, bold:true, rev:true }).text(` ${typeLabel(o)} `);
-  b.style({ align:'center' }).text(fmtDate(new Date(o.time)));
-  const cl = o.custLines || [o.customer, o.type === 'lieferung' && o.address].filter(Boolean);
-  if(cl.length){ b.line(); b.style({ bold:true }); cl.forEach(l => wrap(l, b.cols).forEach(t => b.text(t))); }
-  b.line('=');
-  items.forEach((l, i) => {
-    if(i) b.line();
+  cust(b, o); vb(b, o);
+  b.feed(1);
+  two(b, 'Bestellung:', boNr(o), true);
+  two(b, 'Bestellzeit', uhr(d) + ' Uhr');
+  sec(b, `${o.storno ? 'STORNO' : 'KÜCHENBON'} - ${typeLabel(o)}`);
+  items.forEach(l => {
     b.style({ ...size, bold:true });
-    wrap(`${l.qty}x ${l.nr ? l.nr + ' ' : ''}${l.name}`, cols).forEach(t => b.text(t));
+    const pre = String(l.qty).padEnd(2) + ' ';
+    wrap(`${pre}${l.nr ? '(' + l.nr + ') ' : ''}${l.short || l.name}`, cols).forEach((t, i) => b.text(i ? '   ' + t : t));
     b.style({ w:1, h: size.h });
-    l.opts.filter(x => !x.hideKitchen).forEach(x => wrap('  - ' + (x.short || x.name), b.cols).forEach(t => b.text(t)));
+    l.opts.filter(x => !x.hideKitchen).forEach(x => wrap(x.short || x.name, b.cols - 8).forEach(t => b.text('        ' + t)));
     if(l.note){ b.style({ w:1, h:size.h, bold:true, rev:true }); wrap(' !! ' + l.note + ' ', b.cols).forEach(t => b.text(t)); }
+    b.line();
   });
-  if(o.note){ b.line('='); b.style({ ...size, bold:true }); wrap(o.note, cols).forEach(t => b.text(t)); }
+  if(o.note){ b.style({ ...size, bold:true }); wrap(o.note, cols).forEach(t => b.text(t)); }
   return b.cut().xml();
 }
 

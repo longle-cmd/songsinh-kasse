@@ -70,8 +70,10 @@ function priceLabel(it){
   const hasVar = gs.some(g => g.type!=='multi' && g.choices.some(c => (c.price||0)!==0));
   return (hasVar ? 'ab ' : '') + eur(it.price + min);
 }
+// „3×54“ = 3 Portionen von Nr. 54 (auch 3x54 oder 3*54)
+const splitQty = v => { const m = String(v).match(/^\s*(\d{1,2})\s*[×x*]\s*(.*)$/i); return m ? { n:Math.max(1, +m[1]), q:m[2] } : { n:0, q:String(v) }; };
 function renderDishes(){
-  const q = $('#search').value.trim().toLowerCase();
+  const q = splitQty($('#search').value).q.trim().toLowerCase();
   lunchState = lunchOpen();
   let cats = visibleCats().filter(c => !activeCat || c.id === activeCat);
   // Nummer getippt → ganze Kategorie dieses Artikels als Liste, Treffer markiert (wie im bisherigen Kassensystem)
@@ -135,7 +137,7 @@ $('#search').addEventListener('keydown', e => {
   if(e.key === 'ArrowDown' || e.key === 'ArrowUp'){ e.preventDefault(); moveSel(e.key === 'ArrowDown' ? 1 : -1); return; }
   if(e.key !== 'Enter') return;
   e.preventDefault();
-  const q = e.target.value.trim().toLowerCase();
+  const sq = splitQty(e.target.value), q = sq.q.trim().toLowerCase();
   const k = nrKey(q);
   // Nummer einer Sorte/Größe (z. B. 401 = Ente mittel) → Gericht mit dieser Auswahl öffnen
   let preset = null;
@@ -148,18 +150,18 @@ $('#search').addEventListener('keydown', e => {
   e.target.value=''; renderDishes();
   if(hit.mod){ addLine(hit, [], '', 1); return; }   // Wunsch-Kürzel → sofort ans letzte Gericht
   if(hit._cat.id === 'lieferkosten'){ addLine(hit, [], '', 1); $('#search').value=''; renderDishes(); return; }   // Lieferkosten ohne Dialog
-  setTimeout(() => openItem(hit, null, true, preset && preset.it === hit ? preset : null), 0);   // per Nummer → Menge abfragen
+  setTimeout(() => openItem(hit, null, true, preset && preset.it === hit ? preset : null, sq.n), 0);   // per Nummer → Menge abfragen
 });
 $('#dishes').addEventListener('click', e => { const b = e.target.closest('.dish'); if(b) openItem(allItems[+b.dataset.id]); });
 
 // ---------- Optionen-Dialog ----------
 let current = null, curQty = 1;
-function openItem(it, editIndex = null, askQty = false, preset = null){
+function openItem(it, editIndex = null, askQty = false, preset = null, qty = 0){
   const gs = groupsOf(it);
   const existing = editIndex != null ? order.items[editIndex] : null;
   if(existing == null && (it.mod || (!askQty && !gs.some(g => g.type !== 'multi')))){ addLine(it, [], '', 1); return; }  // nur optionale Wünsche → direkt hinzufügen (Zeile antippen zum Ändern)
   current = { it, gs, editIndex, fromSearch: askQty };
-  curQty = existing ? existing.qty : 1;
+  curQty = existing ? existing.qty : (qty || 1);
   $('#optTitle').textContent = (it.nr ? it.nr + '. ' : '') + it.name;
   $('#optDesc').textContent = [priceLabel(it), it.desc].filter(Boolean).join(' · ');
   $('#optNote').value = existing ? existing.note : '';

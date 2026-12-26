@@ -372,3 +372,12 @@ button.link{border:none;background:none;padding:0;color:var(--accent);text-decor
 }
 /* iPhone: Meldung über dem Ziffernblock statt über der Kopfzeile */
 @media (max-width:700px){ body.pad-on #toast{top:auto;bottom:calc(22.5rem + env(safe-area-inset-bottom))} }
+/* Ziffernblock: große ↵- und ⌫-Taste (je zwei Reihen hoch), breite 0 */
+@media (max-width:700px){
+  .np-keys{grid-template-columns:repeat(3,1.2fr) repeat(2,1fr) 1.3fr}
+  .np-keys .bs,.np-keys .ok{grid-row:span 2;height:auto}
+  .np-keys .bs{font-size:1.7rem}
+  .np-keys .ok{font-size:2rem}
+  .np-keys .zero{grid-column:span 3}
+  .np-keys .abc{grid-column:span 2}
+}

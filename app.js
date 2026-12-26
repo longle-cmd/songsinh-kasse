@@ -118,7 +118,7 @@ function setPad(on){
   document.body.classList.toggle('pad-on', on);
   localStorage.setItem('numpad', on ? '1' : '0');
   $('#search').setAttribute('inputmode', on ? 'none' : 'search');
-  if(on) $('#search').blur();
+  if(on && MOBILE.matches) $('#search').blur();   // PC: Suchfeld bleibt für die Tastatur nutzbar
 }
 $('#npWish').innerHTML = allItems.filter(it => it.mod).sort((a, b) => wishRank(a.name) - wishRank(b.name)).map(it => `<button data-w="${esc(it.nr)}">${esc(it.name)}</button>`).join('');
 $('#npWish').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return;
@@ -136,8 +136,10 @@ $('#btnPad').addEventListener('click', () => setPad(!padOn()));
 const setCats = on => { document.body.classList.toggle('cats-off', !on); localStorage.setItem('catsPC', on ? '1' : '0'); $('#btnCats').classList.toggle('on', on); };
 $('#btnCats').addEventListener('click', () => setCats(document.body.classList.contains('cats-off')));
 setCats(localStorage.getItem('catsPC') === '1');
-$('#search').addEventListener('focus', () => { if(padOn()) $('#search').blur(); });
-if(MOBILE.matches) setPad(true);   // iPhone: Ziffernblock ist immer die erste Wahl
+$('#search').addEventListener('focus', () => { if(padOn() && MOBILE.matches) $('#search').blur(); });
+// iPhone: Ziffernblock immer zuerst. PC/Surface: gemerkte Wahl, bei Touchscreen standardmäßig an
+const TOUCH = navigator.maxTouchPoints > 0 || matchMedia('(pointer:coarse)').matches;
+if(MOBILE.matches) setPad(true); else setPad(localStorage.getItem('numpad') ? localStorage.getItem('numpad') === '1' : TOUCH);
 $('#search').addEventListener('keydown', e => {
   if(e.key === 'ArrowDown' || e.key === 'ArrowUp'){ e.preventDefault(); moveSel(e.key === 'ArrowDown' ? 1 : -1); return; }
   if(e.key !== 'Enter') return;
@@ -190,7 +192,7 @@ function openItem(it, editIndex = null, askQty = false, preset = null, qty = 0){
   updOptTotal();
   $('#optDialog').showModal();
   $('#optQty').setAttribute('inputmode', padOn() ? 'none' : 'numeric');
-  if(askQty && !padOn()) setTimeout(() => { $('#optQty').focus(); $('#optQty').select(); }, 0);
+  if(askQty && (!padOn() || !MOBILE.matches)) setTimeout(() => { $('#optQty').focus(); $('#optQty').select(); }, 0);
 }
 $('#optForm').addEventListener('keydown', e => {
   if(e.key === 'Enter' && e.target.tagName !== 'BUTTON'){ e.preventDefault(); $('#optOk').click(); }
@@ -286,7 +288,7 @@ function attachWish(it){
 
 // leerer Warenkorb: „＋ Gerichte hinzufügen“ → zur Eingabe (iPhone: Ziffernblock, PC: Suchfeld)
 // Gerichte eingeben: am iPhone immer zuerst der Ziffernblock (auch wenn vorher auf ABC umgeschaltet wurde)
-function goDishes(){ document.body.classList.remove('show-order'); if(MOBILE.matches) setPad(true); updateStart(); if(!padOn()) $('#search').focus(); }
+function goDishes(){ document.body.classList.remove('show-order'); if(MOBILE.matches) setPad(true); updateStart(); if(!padOn() || !MOBILE.matches) $('#search').focus(); }
 document.addEventListener('click', e => { if(e.target.closest('#addFirst')) goDishes(); });
 
 // Bestellfenster immer von oben zeigen (iPhone scrollte sonst ans Ende)

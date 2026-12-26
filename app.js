@@ -849,6 +849,16 @@ $('#btnTestPrint').onclick = () => {
 };
 function applyBrand(){ $('#brandName').textContent = settings.name; document.title = settings.name + ' – Kasse'; }
 
+// Neue Version online? Beim Zurückkehren zur Kasse (und alle 5 Minuten) prüfen und neu laden – das iPhone hält sonst alte Dateien fest
+const MY_V = ((document.querySelector('script[src*="app.js"]')?.getAttribute('src') || '').match(/v=(\d+)/) || [])[1];
+async function checkUpdate(){
+  if(!MY_V || location.protocol === 'file:' || document.querySelector('dialog[open]') || $('#search').value) return;
+  try { const t = await (await fetch('index.html?check=' + Date.now(), { cache:'no-store' })).text();
+    const m = t.match(/app\.js\?v=(\d+)/); if(m && m[1] !== MY_V) location.reload(); } catch {}
+}
+document.addEventListener('visibilitychange', () => { if(!document.hidden) checkUpdate(); });
+setInterval(checkUpdate, 5 * 60000);
+
 function toast(t){ const el=$('#toast'); el.textContent=t; el.classList.add('show'); clearTimeout(toast._t); toast._t=setTimeout(()=>el.classList.remove('show'),1600); }
 
 (async () => {

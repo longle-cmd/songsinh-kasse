@@ -12,12 +12,13 @@ const defaults = { name:M.restaurant?.name||'Restaurant', addr1:M.restaurant?.ad
   phone:M.restaurant?.phone||'', taxId:'', footer:'Vielen Dank für Ihren Besuch!', paper:'80', kitchenSize:'normal',
   kitchenCopyPerCategory:true, clearAfterPrint:true, nextNo:1, showLogo:true, logoWidth:'25', minOrder:'10', mapsQR:true, lunchAlways:false,
   kitchenPrinter:IOS?'tpa':'epson', receiptPrinter:IOS?'tpa':'epson', epsonIp:'192.168.178.24', epsonCols:'42',
-  callMonitor:false, fritzHost:'fritz.box' };
+  callMonitor:false, fritzHost:'fritz.box',
+  zones:'1,50 | 15 | Harsefeld\n2,00 | 20 | Ohrensen, Hollenbeck\n2,50 | 25 | Bargstedt, Ahlerstedt, Issendorf, Kakerbeck, Kammerbusch, Bliedersdorf, Ruschwedel, Revenahe, Griemshorst\n3,50 | 30 | Ahrenswohlde, Ahrensmoor, Wangersen, Wiegersen, Ottendorf, Oersdorf, Brest, Helmste, Nottensdorf, Bokel, Postmoor, Doosthof, Klethen' };
 const DEFAULT_LOGO = window.DEFAULT_LOGO || '';
 let logoUrl = null;
 const logoSrc = () => logoUrl || DEFAULT_LOGO;
 let settings = Object.assign({}, defaults);
-const EMPTY = { started:false, custNew:false, table:'', customer:'', phone:'', street:'', street2:'', zip:'', city:'', dnote:'', custNo:'', custInfo:null, note:'', items:[] };
+const EMPTY = { started:false, custNew:false, feeManual:false, card:false, table:'', customer:'', phone:'', street:'', street2:'', zip:'', city:'', dnote:'', custNo:'', custInfo:null, note:'', items:[] };
 let order = Object.assign({ type:'tisch' }, JSON.parse(JSON.stringify(EMPTY)), LS.get('order', {}));   // Kopie, nie die Vorlage selbst   // offene Bestellung bleibt je Gerät
 const today = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset()*60000).toISOString().slice(0,10); };  // Ortszeit
 
@@ -79,7 +80,9 @@ function renderDishes(){
     sel = vis.find(it => nrKey(it.nr) === k) || vis.find(it => nrKey(it.nr).startsWith(k)) || null;
     if(sel) cats = [sel._cat]; }
   selMoved = false;
-  $('#dishes').classList.toggle('list', !!q);
+  const pc = !matchMedia('(max-width:700px)').matches;   // PC: immer kompakte Liste wie im bisherigen Kassensystem
+  $('#dishes').classList.toggle('list', !!q || pc);
+  $('#dishes').classList.toggle('browse', pc && !q);
   document.body.classList.toggle('searching', !!q);
   let html = '';
   cats.forEach(c => {
@@ -144,6 +147,7 @@ $('#search').addEventListener('keydown', e => {
   if(hit._cat && hit._cat.id === LUNCH_CAT && !lunchOpen()){ toast(isHoliday() ? 'Heute Feiertag – kein Mittagsmenü' : 'Mittagsmenü nur Di–Fr 11–15 Uhr, Sa 12–15 Uhr'); return; }
   e.target.value=''; renderDishes();
   if(hit.mod){ addLine(hit, [], '', 1); return; }   // Wunsch-Kürzel → sofort ans letzte Gericht
+  if(hit._cat.id === 'lieferkosten'){ addLine(hit, [], '', 1); $('#search').value=''; renderDishes(); return; }   // Lieferkosten ohne Dialog
   setTimeout(() => openItem(hit, null, true, preset && preset.it === hit ? preset : null), 0);   // per Nummer → Menge abfragen
 });
 $('#dishes').addEventListener('click', e => { const b = e.target.closest('.dish'); if(b) openItem(allItems[+b.dataset.id]); });
@@ -223,6 +227,9 @@ function buildLine(it, opts, note, qty){
 function addLine(it, opts, note, qty){
   if(it.attach && attachExtra(it, qty)) return;
   if(it.mod){ attachWish(it); return; }
+  if(it._cat.id === 'lieferkosten'){   // von Hand eingegeben → ersetzt die automatischen Lieferkosten
+    order.items = order.items.filter(x => x.cat !== 'lieferkosten'); order.items.push(buildLine(it, [], '', 1));
+    order.feeManual = true; save(); renderCart(); toast(`Lieferkosten ${eur(it.price)}`); return; }
   const l = buildLine(it, opts, note, qty);
   const same = order.items.find(x => x.key===l.key && x.note===l.note && JSON.stringify(x.opts)===JSON.stringify(l.opts));
   if(same) same.qty += qty; else order.items.push(l);
@@ -270,9 +277,8 @@ function attachWish(it){
 }
 
 // leerer Warenkorb: „＋ Gerichte hinzufügen“ → zur Eingabe (iPhone: Ziffernblock, PC: Suchfeld)
-document.addEventListener('click', e => { if(!e.target.closest('#addFirst')) return;
-  document.body.classList.remove('show-order'); if(typeof updateStart === 'function') updateStart();
-  if(!(typeof padOn === 'function' && padOn())) $('#search').focus(); });
+function goDishes(){ document.body.classList.remove('show-order'); updateStart(); if(!padOn()) $('#search').focus(); }
+document.addEventListener('click', e => { if(e.target.closest('#addFirst')) goDishes(); });
 
 // Bestellfenster immer von oben zeigen (iPhone scrollte sonst ans Ende)
 function toTop(){ const o = $('.order-scroll'); if(o) o.scrollTop = 0; const a = $('.order'); if(a) a.scrollTop = 0; window.scrollTo(0, 0); }
@@ -283,7 +289,35 @@ new MutationObserver(() => { const open = document.body.classList.contains('show
 
 // ---------- Warenkorb ----------
 function total(){ return order.items.reduce((s,l)=>s+l.unit*l.qty,0); }
+// ---------- Liefergebiete: Lieferkosten und Mindestbestellwert nach Ort ----------
+function zones(){
+  return String(settings.zones || '').split('\n').map(l => l.split('|').map(x => x.trim())).filter(p => p.length >= 3 && p[2])
+    .map(([f, m, pl]) => ({ fee:+f.replace(',', '.') || 0, min:+m.replace(',', '.') || 0, places:pl.split(',').map(x => x.trim()).filter(Boolean) }));
+}
+const normPlace = s => ' ' + String(s||'').toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').replace(/[^a-z]+/g,' ').trim() + ' ';
+function zoneFor(o){
+  if(o.type !== 'lieferung') return null;
+  const hay = normPlace([o.city, o.street2].join(' ')); if(!hay.trim()) return null;
+  let best = null;   // „Harsefeld OT Issendorf“ → Issendorf (der Ortsteil zählt)
+  zones().forEach(z => z.places.forEach(p => { if(hay.includes(normPlace(p)) && (!best || z.fee > best.fee)) best = { fee:z.fee, min:z.min, place:p }; }));
+  return best;
+}
+const FEE_ITEMS = () => allItems.filter(x => x._cat.id === 'lieferkosten');
+function syncFee(){
+  const idx = order.items.findIndex(l => l.cat === 'lieferkosten'), cur = idx >= 0 ? order.items[idx] : null;
+  if(order.feeManual || (cur && !cur.auto)) return false;   // von Hand gesetzt → nicht anfassen
+  const z = zoneFor(order), food = order.items.some(l => l.cat !== 'lieferkosten');
+  const want = order.type === 'lieferung' && food && z && z.fee > 0 ? z.fee : 0;
+  if(!want){ if(cur){ order.items.splice(idx, 1); return true; } return false; }
+  if(cur && Math.abs(cur.unit - want) < .001 && idx === order.items.length - 1) return false;
+  if(cur) order.items.splice(idx, 1);
+  const it = FEE_ITEMS().find(x => Math.abs(x.price - want) < .001) || FEE_ITEMS()[0];
+  const l = buildLine(it, [], '', 1); l.unit = want; l.auto = true; l.name = 'Lieferkosten ' + z.place;
+  order.items.push(l); return true;
+}
+const foodTotal = () => order.items.filter(l => l.cat !== 'lieferkosten').reduce((s,l)=>s+l.unit*l.qty,0);
 function renderCart(){
+  if(syncFee()) save();
   const ul = $('#cart');
   ul.innerHTML = order.items.length ? order.items.map((l,i) => `<li data-i="${i}">
       <div class="q"><button data-a="minus">−</button><b>${l.qty}</b><button data-a="plus">+</button></div>
@@ -293,8 +327,13 @@ function renderCart(){
     </li>`).join('') + '<li class="empty more"><button type="button" class="add-first" id="addFirst"><span>＋</span> Weitere Gerichte</button></li>' : '<li class="empty"><button type="button" class="add-first" id="addFirst"><span>＋</span> Gerichte hinzufügen</button></li>';
   $('#total').textContent = eur(total());
   updateStart();
-  const min = +String(settings.minOrder||'').replace(',', '.') || 0, miss = min - total();
-  $('#minHint').textContent = order.type === 'lieferung' && order.items.length && miss > 0.001 ? `Mindestbestellwert ${eur(min)} – es fehlen ${eur(miss)}` : '';
+  const z = zoneFor(order), min = z ? z.min : (+String(settings.minOrder||'').replace(',', '.') || 0), miss = min - foodTotal();
+  $('#minHint').textContent = order.type === 'lieferung' && order.items.length && miss > 0.001 ? `Mindestbestellwert${z ? ' ' + z.place : ''} ${eur(min)} – es fehlen ${eur(miss)}` : '';
+  $('#zoneInfo').innerHTML = order.type !== 'lieferung' ? '' : z ? `🛵 ${esc(z.place)}: ${eur(z.fee)} Lieferkosten · ab ${eur(z.min)}`
+    : order.city ? `<span class="warn">⚠ „${esc(order.city)}“ steht nicht im Liefergebiet – Lieferkosten eintippen (1500–3500)</span>` : '';
+  $('#btnCard').classList.toggle('hidden', order.type !== 'abholung');
+  $('#btnCard').classList.toggle('on', !!order.card);
+  $('#btnCard').textContent = order.card ? '💳 Kartenzahlung ✓' : '💳 Kartenzahlung';
   const n = order.items.reduce((s,l)=>s+l.qty,0);
   $('#mbCount').textContent = n + (n === 1 ? ' Artikel' : ' Artikel'); $('#mbTotal').textContent = eur(total());
   const mb = $('#mobileBar'); mb.classList.toggle('empty', !n);
@@ -303,12 +342,21 @@ function renderCart(){
   renderCart._n = n;
 }
 $('#mobileBar').onclick = () => document.body.classList.add('show-order');
+$('#btnCard').onclick = () => { order.card = !order.card; save(); renderCart(); };
 $('#orderBack').onclick = () => document.body.classList.remove('show-order');
 $('#cart').addEventListener('click', e => {
   const li = e.target.closest('li[data-i]'); const a = e.target.closest('[data-a]')?.dataset.a; if(!li||!a) return;
   const i = +li.dataset.i, l = order.items[i];
   if(a==='plus') l.qty++;
-  if(a==='minus'){ l.qty--; if(l.qty<=0) order.items.splice(i,1); }
+  if(a==='minus'){ l.qty--; if(l.qty<=0){ order.items.splice(i,1); if(l.cat === 'lieferkosten') order.feeManual = true; } }
+  if(a==='edit' && l.cat === 'lieferkosten'){   // Lieferkosten von Hand ändern
+    const v = prompt('Lieferkosten in € (0 = keine):', l.unit.toFixed(2).replace('.', ','));
+    if(v == null) return;
+    const n = +v.replace(',', '.'); if(isNaN(n) || n < 0) return toast('Ungültiger Betrag');
+    if(n === 0) order.items.splice(i, 1); else Object.assign(l, { unit:n, auto:false, name:'Lieferkosten', nr:'' });
+    order.feeManual = true; save(); renderCart(); return;
+  }
+  if(a==='plus' && l.cat === 'lieferkosten'){ l.qty--; }
   if(a==='edit'){ openItem(allItems[l.key], i); return; }
   save(); renderCart();
 });
@@ -364,6 +412,7 @@ CUST_FIELDS.forEach(([sel,k]) => $(sel).addEventListener('input', e => {
   order[k] = e.target.value;
   if(k === 'phone' && order.custNo){ order.custNo = ''; order.custInfo = null; renderCustInfo(); }   // andere Nummer = anderer Kunde
   save();
+  if(['city','street2','zip'].includes(k)) renderCart();
 }));
 // Kundensuche: Telefon, Name oder Kundennummer tippen → Vorschläge
 let sugTimer = null, sugList = [];
@@ -387,6 +436,13 @@ cs.addEventListener('focus', e => { if(e.target.value) showSug(e.target.value, '
 cs.addEventListener('blur', () => setTimeout(() => $('#custSug').classList.add('hidden'), 200));
 cs.addEventListener('keydown', e => { if(e.key !== 'Enter') return; e.preventDefault();
   if(sugList.length && !$('#custSug').classList.contains('hidden')) pickCustomer(sugList[0]); else if(cs.value.trim()) newCustomer(cs.value.trim()); });
+// Enter in den Kundenfeldern: zum nächsten leeren Pflichtfeld, sonst weiter zu den Gerichten
+['#custName','#custPhone','#custStreet','#custStreet2','#custZip','#custCity','#custNote'].forEach(sel => $(sel).addEventListener('keydown', e => {
+  if(e.key !== 'Enter') return; e.preventDefault();
+  const need = order.type === 'lieferung' ? ['#custName','#custPhone','#custStreet','#custZip','#custCity'] : ['#custName','#custPhone'];
+  const nx = need.slice(need.indexOf(sel) + 1).find(x => !$(x).value.trim());
+  if(nx) $(nx).focus(); else goDishes();
+}));
 function newCustomer(q){
   const isPhone = /^[+\d][\d\s\/-]{4,}$/.test(q);
   Object.assign(order, { custNo:'', custInfo:null, custNew:true, customer: isPhone ? '' : q, phone: isPhone ? q : '' });
@@ -400,9 +456,12 @@ function pickCustomer(c){
   Object.assign(order, { custNo:c.no, customer:c.name, phone:c.phone, street:c.street, street2:c.street2, zip:c.zip, city:c.city, dnote:c.note,
     custInfo:{ no:c.no, orders:c.orders, sum:c.sum, last:c.last, intern:c.intern } });
   if(order.type === 'tisch') order.type = c.street ? 'lieferung' : 'abholung';
-  order.custNew = false; $('#custSearch').value = '';
-  $('#custSug').classList.add('hidden'); save(); renderHead();
+  order.custNew = false; order.feeManual = false; $('#custSearch').value = '';
+  $('#custSug').classList.add('hidden'); save(); renderHead(); renderCart();
   toast(`Kunde: ${c.name}`);
+  // Adresse vollständig → direkt Gerichte eingeben; sonst Adresse ergänzen
+  if(order.type !== 'lieferung' || (order.street && (order.city || order.zip))) setTimeout(goDishes, 30);
+  else $(order.street ? '#custCity' : '#custStreet').focus();
 }
 $('#custInfo').addEventListener('click', e => { if(e.target.id !== 'custClear') return;
   Object.assign(order, { custNo:'', custInfo:null, custNew:false, customer:'', phone:'', street:'', street2:'', zip:'', city:'', dnote:'' }); save(); renderHead(); cs.focus(); });
@@ -459,6 +518,7 @@ function receiptHTML(o){
     <table>${rows}</table>
     <div class="hr2"></div>
     <table><tr class="tot"><td>SUMME</td><td class="r">${eur(sum)}</td></tr></table>
+    ${o.type==='abholung' && o.card ? '<div class="c"><b>Zahlung: Kartenzahlung</b></div>' : ''}
     <div class="hr"></div>
     <table>${taxRows}</table>
     ${qrHTML(o)}
@@ -485,7 +545,8 @@ function kitchenHTML(o){
   const items = o.items.filter(l => l.kitchen || !settings.kitchenCopyPerCategory);
   if(!items.length) return '';
   return `<div class="ticket kitchen ${settings.kitchenSize}">
-    <div class="hd">KÜCHE · #${o.no}</div>
+    <div class="hd">${o.storno ? 'STORNO' : 'KÜCHE'} · #${o.no}</div>
+    ${o.storno ? '<div class="c"><span class="inv">ALLES STORNIERT – NICHT KOCHEN</span></div>' : o.edited ? '<div class="c"><span class="inv">GEÄNDERTE BESTELLUNG</span></div>' : ''}
     <div class="c"><span class="inv">${esc(typeLabel(o))}</span></div>
     <div class="c">${fmtDate(d)}</div>
     ${o.custLines&&o.custLines.length?`<div class="cust">${o.custLines.map(esc).join('<br>')}</div>`:''}
@@ -616,19 +677,47 @@ $('#btnKitchen').onclick = run(['kitchen']);
 $('#btnBoth').onclick = run(['kitchen','receipt']);
 // ---------- Verlauf ----------
 let histCache = [];
-$('#btnHistory').onclick = async () => {
+const oSum = o => o.items.reduce((a,l)=>a+l.unit*l.qty,0);
+async function renderHist(){
   const list = histCache = await Store.history().catch(() => []);
-  const sum = list.reduce((s,o)=>s+o.items.reduce((a,l)=>a+l.unit*l.qty,0),0);
-  $('#histList').innerHTML = list.length ? list.slice().reverse().map(o => `<div class="hist"><div><b>#${o.no}</b> · ${esc(typeLabel(o))} · ${new Date(o.time).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})}<br>
-      <span class="muted">${o.items.map(l=>l.qty+'× '+esc(l.nr||l.name)).join(', ')}</span></div><b>${eur(o.items.reduce((a,l)=>a+l.unit*l.qty,0))}</b>
-      <button type="button" data-no="${o.no}" data-k="r">Rechnung</button><button type="button" data-no="${o.no}" data-k="k">Küche</button></div>`).join('')
-      + `<p><b>Gesamt heute: ${eur(sum)}</b> (${list.length} Bestellungen)</p>` : '<p class="muted">Heute noch keine Bestellungen gedruckt.</p>';
-  $('#histDialog').showModal();
-};
-$('#histList').addEventListener('click', e => {
+  const ok = list.filter(o => !o.storno), sum = ok.reduce((s,o)=>s+oSum(o),0), st = list.length - ok.length;
+  $('#histList').innerHTML = list.length ? list.slice().reverse().map(o => {
+    const who = [o.type === 'tisch' ? '' : o.customer || o.phone, o.type === 'lieferung' ? o.city : ''].filter(Boolean).join(' · ');
+    return `<div class="hist${o.storno ? ' storno' : ''}"><div class="h-main"><b>#${o.no}</b> · ${esc(typeLabel(o))} · ${new Date(o.time).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})}
+      ${o.storno ? ' · <b class="red">STORNIERT</b>' : o.edited ? ' · <span class="muted">geändert</span>' : ''}
+      ${who || (o.type==='abholung' && o.card) ? `<br><span>${esc(who)}${o.type==='abholung' && o.card ? `${who ? ' · ' : ''}💳 Karte` : ''}</span>` : ''}
+      <br><span class="muted">${o.items.map(l=>l.qty+'× '+esc(l.nr||l.name)).join(', ')}</span></div><b class="h-sum">${eur(oSum(o))}</b>
+      <div class="h-btns"><button type="button" data-no="${o.no}" data-k="r">Rechnung</button><button type="button" data-no="${o.no}" data-k="k">Küche</button>
+      ${o.storno ? '' : `<button type="button" data-no="${o.no}" data-k="edit">✎ Ändern</button><button type="button" data-no="${o.no}" data-k="storno" class="danger">Storno</button>`}
+      <button type="button" data-no="${o.no}" data-k="again">↻ Wiederholen</button></div></div>`; }).join('')
+      + `<p><b>Gesamt heute: ${eur(sum)}</b> (${ok.length} Bestellungen${st ? `, ${st} storniert` : ''})</p>` : '<p class="muted">Heute noch keine Bestellungen gedruckt.</p>';
+}
+$('#btnHistory').onclick = async () => { await renderHist(); $('#histDialog').showModal(); };
+// Bestellung aus dem Verlauf in die Eingabe holen: „Ändern“ behält die Nummer, „Wiederholen“ wird eine neue Bestellung
+function loadOrder(o, keepNo){
+  if(order.items.length && !confirm('Die offene Bestellung wird verworfen. Weiter?')) return false;
+  const c = JSON.parse(JSON.stringify(o));
+  ['no','time','custLines','storno'].forEach(k => delete c[k]);
+  order = Object.assign(JSON.parse(JSON.stringify(EMPTY)), c, { started:true, custInfo:null, feeManual:true },
+    keepNo ? { _no:o.no, _custCounted:true, edited:true } : { _no:undefined, _custCounted:false, edited:false });
+  save(); renderHead(); renderCart(); $('#histDialog').close(); document.body.classList.add('show-order');
+  toast(keepNo ? `Bestellung #${o.no} ändern – danach neu drucken` : 'Bestellung übernommen');
+  return true;
+}
+$('#histList').addEventListener('click', async e => {
   const b = e.target.closest('button[data-no]'); if(!b) return;
-  const o = histCache.find(x => x.no===+b.dataset.no);
-  $('#histDialog').close(); doPrint(o, [b.dataset.k==='r' ? 'receipt' : 'kitchen']);
+  const o = histCache.find(x => x.no===+b.dataset.no), k = b.dataset.k;
+  if(k === 'edit') return loadOrder(o, true);
+  if(k === 'again') return loadOrder(o, false);
+  if(k === 'storno'){
+    if(!confirm(`Bestellung #${o.no} (${eur(oSum(o))}) stornieren?`)) return;
+    o.storno = true; await Store.archive(o).catch(err => alert('Nicht gespeichert: ' + err.message));
+    if(order._no === o.no) resetOrder();
+    await renderHist();
+    if(kitchenHTML(o) && confirm('Storno-Zettel an die Küche drucken?')) doPrint(o, ['kitchen']);
+    return;
+  }
+  $('#histDialog').close(); doPrint(o, [k==='r' ? 'receipt' : 'kitchen']);
 });
 
 // ---------- Anrufe (FRITZ!Box über den Server) ----------
@@ -679,6 +768,8 @@ $('#btnSettings').onclick = async () => {
   $('#logoPreview').src = logoSrc();
   $('#setDialog').showModal();
 };
+$('#setTabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if(!b) return;
+  document.querySelectorAll('#setDialog [data-tab]').forEach(x => x.classList.toggle('on', x.dataset.tab === b.dataset.tab)); });
 $('#logoFile').addEventListener('change', e => {
   const f = e.target.files[0]; if(!f) return;
   const img = new Image();

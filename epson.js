@@ -100,6 +100,7 @@ async function receipt(o, S, logoSrc){
   b.style({ w:2, h:2, bold:true });
   const half = Math.floor(b.cols/2), st = 'SUMME', amt = money(sum) + ' EUR';
   b.text(st + ' '.repeat(Math.max(1, half - st.length - amt.length)) + amt);
+  if(o.type === 'abholung' && o.card) b.style({ align:'center', bold:true }).text('Zahlung: Kartenzahlung');
   b.line();
   const byTax = {}; o.items.forEach(l => byTax[l.tax] = (byTax[l.tax]||0) + l.unit*l.qty);
   Object.keys(byTax).sort().forEach(r => { const br = byTax[r], n = br/(1+r/100);
@@ -117,7 +118,9 @@ function kitchen(o, S){
   const b = new B(+S.epsonCols || 42);
   const size = S.kitchenSize === 'xl' ? { w:2, h:2 } : S.kitchenSize === 'large' ? { w:1, h:2 } : { w:1, h:1 };
   const cols = Math.floor(b.cols / size.w);
-  b.style({ align:'center', w:2, h:2, bold:true }).text(`KÜCHE #${o.no}`);
+  b.style({ align:'center', w:2, h:2, bold:true }).text(`${o.storno ? 'STORNO' : 'KÜCHE'} #${o.no}`);
+  if(o.storno) b.style({ align:'center', w:1, h:2, bold:true, rev:true }).text(' ALLES STORNIERT - NICHT KOCHEN ');
+  else if(o.edited) b.style({ align:'center', w:1, h:2, bold:true, rev:true }).text(' GEÄNDERTE BESTELLUNG ');
   b.style({ align:'center', w:2, h:1, bold:true, rev:true }).text(` ${typeLabel(o)} `);
   b.style({ align:'center' }).text(fmtDate(new Date(o.time)));
   const cl = o.custLines || [o.customer, o.type === 'lieferung' && o.address].filter(Boolean);

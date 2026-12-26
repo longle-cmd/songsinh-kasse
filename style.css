@@ -338,3 +338,37 @@ button.link{border:none;background:none;padding:0;color:var(--accent);text-decor
 .cart .empty.more .add-first{padding:.5rem 1rem;font-size:.95rem}
 #custSearch{width:100%;font-size:1.05rem;padding:.7rem .8rem;border:2px solid var(--accent);border-radius:10px}
 .sug .sug-new{color:var(--accent);font-weight:600}
+/* ---------- Liefergebiet, Kartenzahlung ---------- */
+.zone-info{font-size:.85rem;color:var(--muted);margin:.1rem 0 .2rem}
+.zone-info:empty{display:none}
+.zone-info .warn{color:var(--accent);font-weight:600}
+.card-toggle{width:100%;margin-top:.4rem;padding:.5rem;border:2px solid var(--line);border-radius:10px;background:#fff;font-weight:600}
+.card-toggle.on{background:#1f6f3f;border-color:#1f6f3f;color:#fff}
+/* ---------- Verlauf ---------- */
+#histDialog{width:min(720px,96vw)}
+.hist{flex-wrap:wrap;align-items:flex-start}
+.hist .h-main{flex:1;min-width:14rem}
+.hist .h-sum{white-space:nowrap}
+.hist .h-btns{display:flex;flex-wrap:wrap;gap:.35rem;width:100%}
+.hist .h-btns button{padding:.35rem .6rem;font-size:.9rem}
+.hist .h-btns .danger{color:var(--accent)}
+.hist.storno .h-main,.hist.storno .h-sum{opacity:.55}
+.hist.storno .h-sum{text-decoration:line-through}
+.red{color:var(--accent)}
+/* ---------- Einstellungen in Reitern ---------- */
+.set-tabs{display:flex;gap:.3rem;overflow-x:auto;border-bottom:1px solid var(--line);padding-bottom:.4rem;flex-shrink:0}
+.set-tabs button{border:none;background:none;padding:.45rem .7rem;border-radius:8px;white-space:nowrap;font-weight:600;color:var(--muted)}
+.set-tabs button.on{background:var(--ink);color:#fff}
+.set-tab{display:none;flex-direction:column;gap:.7rem}
+.set-tab.on{display:flex}
+.set-tab textarea{width:100%;font:inherit;font-size:.85rem}
+/* ---------- PC: kompakte Gerichteliste in Spalten ---------- */
+@media (min-width:701px){
+  .dishes.list.browse{display:grid;grid-template-columns:repeat(auto-fill,minmax(21rem,1fr));gap:0 1.2rem;align-content:start}
+  .dishes.list.browse h3{grid-column:1 / -1;margin:.9rem 0 .3rem}
+  .dishes.list .dish{padding:.38rem .6rem}
+  .dishes.list .dish:hover{background:#f6ece9}
+  .dishes.list .dish.sel:hover{background:var(--accent)}
+}
+/* iPhone: Meldung über dem Ziffernblock statt über der Kopfzeile */
+@media (max-width:700px){ body.pad-on #toast{top:auto;bottom:calc(22.5rem + env(safe-area-inset-bottom))} }

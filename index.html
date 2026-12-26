@@ -49,6 +49,7 @@
         <div id="delivBox" class="hidden">
           <div class="row"><input id="custStreet" placeholder="Straße + Nr." autocomplete="off"><input id="custStreet2" placeholder="Zusatz" class="w35" autocomplete="off"></div>
           <div class="row"><input id="custZip" placeholder="PLZ" class="w30" inputmode="numeric" autocomplete="off"><input id="custCity" placeholder="Ort" list="placeList" autocomplete="off"></div>
+          <div id="zoneInfo" class="zone-info"></div>
         </div>
         <input id="custNote" placeholder="Lieferhinweis (z. B. Hintereingang, Klingel …)" autocomplete="off">
         </div>
@@ -62,6 +63,7 @@
     <div class="totals">
       <div class="sum"><span>Summe</span><strong id="total">0,00 €</strong></div>
       <div id="minHint" class="min-hint"></div>
+      <button type="button" id="btnCard" class="card-toggle hidden">💳 Kartenzahlung</button>
     </div>
     <div class="actions">
       <button id="btnBoth" class="primary">🖨 Küche + Rechnung drucken</button>
@@ -94,13 +96,34 @@
 <dialog id="setDialog">
   <form method="dialog" id="setForm">
     <h2>Einstellungen</h2>
-    <label>Name<input name="name"></label>
-    <label>Adresse (Zeile 1)<input name="addr1"></label>
-    <label>Adresse (Zeile 2)<input name="addr2"></label>
-    <label>Telefon<input name="phone"></label>
-    <label>Steuernummer / USt-IdNr.<input name="taxId"></label>
-    <label>Fußzeile auf der Rechnung<input name="footer"></label>
-    <fieldset class="grp"><legend>Drucker</legend>
+    <nav class="set-tabs" id="setTabs">
+      <button type="button" data-tab="rest" class="on">🏠 Restaurant</button>
+      <button type="button" data-tab="druck">🖨 Drucker</button>
+      <button type="button" data-tab="liefer">🛵 Lieferung</button>
+      <button type="button" data-tab="kunden">👥 Kunden</button>
+      <button type="button" data-tab="anruf">📞 Anrufe</button>
+    </nav>
+    <section class="set-tab on" data-tab="rest">
+      <label>Name<input name="name"></label>
+      <label>Adresse (Zeile 1)<input name="addr1"></label>
+      <label>Adresse (Zeile 2)<input name="addr2"></label>
+      <label>Telefon<input name="phone"></label>
+      <label>Steuernummer / USt-IdNr.<input name="taxId"></label>
+      <label>Fußzeile auf der Rechnung<input name="footer"></label>
+      <label class="check"><input type="checkbox" name="lunchAlways"> Mittagsmenü immer anzeigen (sonst nur Di–Fr 11–15, Sa 12–15 Uhr, nicht an Feiertagen)</label>
+      <label>Nächste Bestellnummer<input name="nextNo" type="number" min="1"></label>
+      <fieldset class="grp"><legend>Logo auf der Rechnung</legend>
+      <label class="check"><input type="checkbox" name="showLogo"> Logo drucken</label>
+      <div class="logo-row"><img id="logoPreview" alt="Logo"><div>
+        <label>Breite auf dem Bon
+          <select name="logoWidth"><option value="25">klein (25 mm)</option><option value="35">mittel (35 mm)</option><option value="45">groß (45 mm)</option><option value="60">sehr groß (60 mm)</option></select>
+        </label>
+        <label>Eigenes Logo (PNG/JPG)<input type="file" id="logoFile" accept="image/*"></label>
+        <button type="button" id="logoReset" class="ghost">Standard-Logo</button>
+      </div></div>
+      </fieldset>
+    </section>
+    <section class="set-tab" data-tab="druck">
       <label>Küchenzettel drucken auf
         <select name="kitchenPrinter"><option value="star">Star TSP100III (USB, über Druckertreiber)</option><option value="epson">Epson TM-T88VI (WLAN, direkt)</option><option value="tpa">Epson über App „TM Print Assistant“ (iPhone)</option></select>
       </label>
@@ -113,43 +136,37 @@
         <select name="epsonCols"><option value="42">42 (80 mm, Standard)</option><option value="48">48 (80 mm, kleine Schrift eingestellt)</option><option value="30">30 (58 mm)</option></select>
       </label>
       <div class="row-inline"><button type="button" id="btnEpsonFind" class="ghost">🔍 Epson automatisch suchen</button><button type="button" id="btnEpsonTest" class="ghost">Epson verbinden &amp; testen</button><span id="epsonStatus" class="muted"></span></div>
-    </fieldset>
-    <fieldset class="grp"><legend>Kundendatei</legend>
+      <label>Papierbreite
+        <select name="paper"><option value="80">80 mm (TSP100III Standard)</option><option value="58">58 mm</option></select>
+      </label>
+      <label>Schriftgröße Küchenzettel
+        <select name="kitchenSize"><option value="normal">Normal</option><option value="large">Groß</option><option value="xl">Sehr groß</option></select>
+      </label>
+      <label class="check"><input type="checkbox" name="kitchenCopyPerCategory"> Küchenzettel: Getränke weglassen</label>
+      <label class="check"><input type="checkbox" name="clearAfterPrint"> Nach „Küche + Rechnung“ Bestellung leeren</label>
+      <label class="check"><input type="checkbox" name="mapsQR"> QR-Code zur Lieferadresse auf der Rechnung (für den Fahrer)</label>
+      <button type="button" id="btnTestPrint" class="ghost">Testdruck</button>
+    </section>
+    <section class="set-tab" data-tab="liefer">
+      <label>Liefergebiete – eine Zeile je Zone: <b>Lieferkosten | Mindestbestellwert | Orte</b>
+        <textarea name="zones" rows="9" spellcheck="false"></textarea></label>
+      <p class="muted" style="margin:0">Die Lieferkosten kommen automatisch dazu, sobald der Ort des Kunden passt. Ändern geht jederzeit: Lieferkosten in der Bestellung antippen oder 1500–3500 eintippen.</p>
+      <label>Mindestbestellwert für Orte, die nicht in der Liste stehen<input name="minOrder" inputmode="decimal"></label>
+    </section>
+    <section class="set-tab" data-tab="kunden">
       <p id="custCount" class="muted" style="margin:0"></p>
       <label>Kundenliste importieren (CSV, ersetzt die gespeicherten Kunden)<input type="file" id="custFile" accept=".csv,text/csv"></label>
       <button type="button" id="custExport" class="ghost">Kunden als CSV exportieren (Sicherung)</button>
       <p id="modeInfo" class="muted" style="margin:0"></p>
       <p id="phoneUrl" style="margin:0"></p>
-    </fieldset>
-    <fieldset class="grp"><legend>Anrufererkennung (FRITZ!Box)</legend>
+    </section>
+    <section class="set-tab" data-tab="anruf">
       <label class="check"><input type="checkbox" name="callMonitor"> Eingehende Anrufe erkennen und Kunden anzeigen</label>
       <label>Adresse der FRITZ!Box<input name="fritzHost" placeholder="fritz.box"></label>
       <p class="muted" style="margin:0">Nur mit dem Kassen-Server (start-server.bat). Einmalig an einem FRITZ!Box-Telefon <b>#96*5*</b> wählen.</p>
       <div class="row-inline"><input id="callTestNo" placeholder="Nummer zum Testen" inputmode="tel" style="max-width:200px"><button type="button" id="btnCallTest" class="ghost">Anruf simulieren</button><span id="callStatus" class="muted"></span></div>
-    </fieldset>
-    <fieldset class="grp"><legend>Logo auf der Rechnung</legend>
-      <label class="check"><input type="checkbox" name="showLogo"> Logo drucken</label>
-      <label class="check"><input type="checkbox" name="lunchAlways"> Mittagsmenü immer anzeigen (sonst nur Di–Fr 11–15, Sa 12–15 Uhr, nicht an Feiertagen)</label>
-      <label class="check"><input type="checkbox" name="mapsQR"> QR-Code zur Lieferadresse auf der Rechnung (für den Fahrer)</label>
-      <div class="logo-row"><img id="logoPreview" alt="Logo"><div>
-        <label>Breite auf dem Bon
-          <select name="logoWidth"><option value="25">klein (25 mm)</option><option value="35">mittel (35 mm)</option><option value="45">groß (45 mm)</option><option value="60">sehr groß (60 mm)</option></select>
-        </label>
-        <label>Eigenes Logo (PNG/JPG)<input type="file" id="logoFile" accept="image/*"></label>
-        <button type="button" id="logoReset" class="ghost">Standard-Logo</button>
-      </div></div>
-    </fieldset>
-    <label>Papierbreite
-      <select name="paper"><option value="80">80 mm (TSP100III Standard)</option><option value="58">58 mm</option></select>
-    </label>
-    <label>Schriftgröße Küchenzettel
-      <select name="kitchenSize"><option value="normal">Normal</option><option value="large">Groß</option><option value="xl">Sehr groß</option></select>
-    </label>
-    <label class="check"><input type="checkbox" name="kitchenCopyPerCategory"> Küchenzettel: Getränke weglassen</label>
-    <label class="check"><input type="checkbox" name="clearAfterPrint"> Nach „Küche + Rechnung“ Bestellung leeren</label>
-    <label>Nächste Bestellnummer<input name="nextNo" type="number" min="1"></label>
+    </section>
     <div class="dlg-actions">
-      <button type="button" id="btnTestPrint" class="ghost">Testdruck</button>
       <button value="cancel" class="ghost" formnovalidate>Abbrechen</button>
       <button value="ok" class="primary">Speichern</button>
     </div>

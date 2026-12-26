@@ -274,6 +274,13 @@ document.addEventListener('click', e => { if(!e.target.closest('#addFirst')) ret
   document.body.classList.remove('show-order'); if(typeof updateStart === 'function') updateStart();
   if(!(typeof padOn === 'function' && padOn())) $('#search').focus(); });
 
+// Bestellfenster immer von oben zeigen (iPhone scrollte sonst ans Ende)
+function toTop(){ const o = $('.order-scroll'); if(o) o.scrollTop = 0; const a = $('.order'); if(a) a.scrollTop = 0; window.scrollTo(0, 0); }
+let wasOpen = false;
+new MutationObserver(() => { const open = document.body.classList.contains('show-order');
+  if(open && !wasOpen){ toTop(); requestAnimationFrame(toTop); setTimeout(toTop, 250); } wasOpen = open; })
+  .observe(document.body, { attributes:true, attributeFilter:['class'] });
+
 // ---------- Warenkorb ----------
 function total(){ return order.items.reduce((s,l)=>s+l.unit*l.qty,0); }
 function renderCart(){
@@ -331,7 +338,7 @@ const TYPE_ICON = { abholung:'🛍', lieferung:'🛵', tisch:'🍽' }, TYPE_NAME
 function chooseType(t){
   order.type = t; order.started = true; save(); renderHead(); renderCart();
   const f = t === 'lieferung' ? '#custPhone' : t === 'abholung' ? '#custName' : '#tableNo';
-  $(f).focus();
+  $(f).focus({ preventScroll:true }); toTop();
 }
 function updateStart(){
   const mobile = matchMedia('(max-width:700px)').matches;

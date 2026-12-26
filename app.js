@@ -17,7 +17,7 @@ const DEFAULT_LOGO = window.DEFAULT_LOGO || '';
 let logoUrl = null;
 const logoSrc = () => logoUrl || DEFAULT_LOGO;
 let settings = Object.assign({}, defaults);
-const EMPTY = { table:'', customer:'', phone:'', street:'', street2:'', zip:'', city:'', dnote:'', custNo:'', custInfo:null, note:'', items:[] };
+const EMPTY = { started:false, table:'', customer:'', phone:'', street:'', street2:'', zip:'', city:'', dnote:'', custNo:'', custInfo:null, note:'', items:[] };
 let order = Object.assign({ type:'tisch' }, JSON.parse(JSON.stringify(EMPTY)), LS.get('order', {}));   // Kopie, nie die Vorlage selbst   // offene Bestellung bleibt je Gerät
 const today = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset()*60000).toISOString().slice(0,10); };  // Ortszeit
 
@@ -257,6 +257,7 @@ function renderCart(){
       ${(l.opts.length||l.note)?`<div class="o">${l.opts.map(o=>esc(o.name)).join(', ')}${l.note?` <i>„${esc(l.note)}“</i>`:''}</div>`:''}
     </li>`).join('') : '<li class="empty">Noch keine Gerichte.<br>Tippen Sie links auf ein Gericht.</li>';
   $('#total').textContent = eur(total());
+  updateStart();
   const min = +String(settings.minOrder||'').replace(',', '.') || 0, miss = min - total();
   $('#minHint').textContent = order.type === 'lieferung' && order.items.length && miss > 0.001 ? `Mindestbestellwert ${eur(min)} – es fehlen ${eur(miss)}` : '';
   const n = order.items.reduce((s,l)=>s+l.qty,0);
@@ -287,6 +288,7 @@ function renderHead(){
   $('#delivBox').classList.toggle('hidden', order.type!=='lieferung');
   CUST_FIELDS.forEach(([sel,k]) => $(sel).value = order[k] || '');
   renderCustInfo();
+  if(typeof updateStart === 'function' && $('#typeChip')) updateStart();
 }
 function renderCustInfo(){
   const c = order.custInfo, el = $('#custInfo');
@@ -295,7 +297,29 @@ function renderCustInfo(){
     + (c.intern ? `<span class="intern">⚠ ${esc(c.intern)}</span>` : '')
     + `<button type="button" class="link" id="custClear">Kunde lösen</button>`;
 }
-$('#orderType').addEventListener('click', e => { const b=e.target.closest('button'); if(!b) return; order.type=b.dataset.type; save(); renderHead(); renderCart(); });
+$('#orderType').addEventListener('click', e => { const b=e.target.closest('button'); if(!b) return; chooseType(b.dataset.type); });
+// Erst Abholung/Lieferung/Tisch wählen, dann Kunde, dann Gerichte
+const TYPE_ICON = { abholung:'🛍', lieferung:'🛵', tisch:'🍽' }, TYPE_NAME = { abholung:'Abholung', lieferung:'Lieferung', tisch:'Tisch' };
+function chooseType(t){
+  order.type = t; order.started = true; save(); renderHead(); renderCart();
+  const f = t === 'lieferung' ? '#custPhone' : t === 'abholung' ? '#custName' : '#tableNo';
+  $(f).focus();
+}
+function updateStart(){
+  const mobile = matchMedia('(max-width:700px)').matches;
+  document.body.classList.toggle('start', mobile && !order.started && !order.items.length);
+  const who = order.type === 'tisch' ? (order.table ? 'Tisch ' + order.table : '') : (order.customer || order.phone || '');
+  $('#typeChip').innerHTML = `${TYPE_ICON[order.type]||''} <b>${TYPE_NAME[order.type]||''}</b>${who ? ' · ' + esc(who) : ''} <span>✎</span>`;
+}
+$('#startSheet').addEventListener('click', e => {
+  const g = e.target.closest('[data-go]'); if(g){ $('#' + g.dataset.go).click(); return; }
+  const b = e.target.closest('[data-start]'); if(!b) return;
+  document.body.classList.remove('start'); document.body.classList.add('show-order');
+  chooseType(b.dataset.start);
+});
+$('#typeChip').onclick = () => document.body.classList.add('show-order');
+$('#toDishes').onclick = () => { document.body.classList.remove('show-order'); updateStart(); };
+['#custName','#custPhone','#tableNo'].forEach(s => $(s).addEventListener('input', updateStart));
 CUST_FIELDS.forEach(([sel,k]) => $(sel).addEventListener('input', e => {
   order[k] = e.target.value;
   if(k === 'phone' && order.custNo){ order.custNo = ''; order.custInfo = null; renderCustInfo(); }   // andere Nummer = anderer Kunde

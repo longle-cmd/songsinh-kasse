@@ -16,6 +16,7 @@
 <div id="app">
   <header class="topbar">
     <div class="brand" id="brandName">Kasse</div>
+    <button id="typeChip" class="type-chip"></button>
     <input id="search" type="search" placeholder="Nr. oder Name suchen …" autocomplete="off">
     <button id="btnPad" class="ghost pad-toggle" title="Ziffernblock ein/aus"><span class="ico">🔢</span></button>
     <button id="btnHistory" class="ghost" title="Bestellungen heute"><span class="ico">📋</span><span class="lbl">Bestellungen heute</span></button>
@@ -48,6 +49,7 @@
         <input id="custNote" placeholder="Lieferhinweis (z. B. Hintereingang, Klingel …)" autocomplete="off">
         <div id="custInfo" class="cinfo"></div>
       </div>
+      <button id="toDishes" class="to-dishes">Weiter: Gerichte eingeben ›</button>
     </div>
     <ul id="cart" class="cart"></ul>
     <textarea id="orderNote" placeholder="Notiz zur Bestellung (z. B. Abholzeit 18:30)"></textarea>
@@ -161,6 +163,15 @@
   </form>
 </dialog>
 
+<div id="startSheet" class="start-sheet">
+  <h2>Neue Bestellung</h2>
+  <div class="start-btns">
+    <button data-start="abholung"><span>🛍</span><b>Abholung</b></button>
+    <button data-start="lieferung"><span>🛵</span><b>Lieferung</b></button>
+    <button data-start="tisch"><span>🍽</span><b>Tisch</b></button>
+  </div>
+  <div class="start-more"><button data-go="btnHistory">📋 Bestellungen heute</button><button data-go="btnSettings">⚙️ Einstellungen</button></div>
+</div>
 <div id="numpad" class="numpad" aria-label="Ziffernblock">
   <div class="np-wish" id="npWish"></div>
   <div class="np-keys">

@@ -287,3 +287,22 @@ button.link{border:none;background:none;padding:0;color:var(--accent);text-decor
   body.pad-on .mobile-bar{padding:.65rem 1rem}
   body.pad-on #toast{bottom:auto;top:max(.6rem, env(safe-area-inset-top))}
 }
+
+/* ---------- Start: erst Abholung/Lieferung/Tisch (iPhone) ---------- */
+.start-sheet,.type-chip,.to-dishes{display:none}
+@media (max-width:700px){
+  body.start .start-sheet{display:flex;flex-direction:column;justify-content:center;gap:1rem;position:fixed;inset:0;z-index:40;background:var(--bg);
+    padding:max(1rem, env(safe-area-inset-top)) 1rem max(1rem, env(safe-area-inset-bottom))}
+  .start-sheet h2{text-align:center;margin:0 0 .5rem}
+  .start-btns{display:grid;gap:.8rem}
+  .start-btns button{display:flex;align-items:center;gap:1rem;padding:1.3rem 1.2rem;border:1px solid var(--line);border-radius:16px;background:#fff;font-size:1.4rem;text-align:left}
+  .start-btns button span{font-size:2rem}
+  .start-btns button:active{background:var(--accent);color:#fff}
+  .start-more{display:flex;gap:.5rem;justify-content:center;margin-top:1rem}
+  .start-more button{border:none;background:none;color:var(--muted);font-size:.95rem}
+  .type-chip{display:inline-flex;align-items:center;gap:.3rem;order:0;flex:1;min-width:0;border:1px solid var(--line);background:#fff;border-radius:999px;
+    padding:.35rem .7rem;font-size:.95rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .type-chip span{color:var(--muted)}
+  .topbar .brand{display:none}
+  .to-dishes{display:block;width:100%;margin-top:.6rem;padding:.85rem;border:none;border-radius:12px;background:var(--accent);color:#fff;font-size:1.05rem;font-weight:600}
+}

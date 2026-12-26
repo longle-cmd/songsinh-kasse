@@ -130,7 +130,7 @@ const setCats = on => { document.body.classList.toggle('cats-off', !on); localSt
 $('#btnCats').addEventListener('click', () => setCats(document.body.classList.contains('cats-off')));
 setCats(localStorage.getItem('catsPC') === '1');
 $('#search').addEventListener('focus', () => { if(padOn()) $('#search').blur(); });
-if(MOBILE.matches) setPad(localStorage.getItem('numpad') !== '0');
+if(MOBILE.matches) setPad(true);   // iPhone: Ziffernblock ist immer die erste Wahl
 $('#search').addEventListener('keydown', e => {
   if(e.key === 'ArrowDown' || e.key === 'ArrowUp'){ e.preventDefault(); moveSel(e.key === 'ArrowDown' ? 1 : -1); return; }
   if(e.key !== 'Enter') return;
@@ -277,7 +277,8 @@ function attachWish(it){
 }
 
 // leerer Warenkorb: „＋ Gerichte hinzufügen“ → zur Eingabe (iPhone: Ziffernblock, PC: Suchfeld)
-function goDishes(){ document.body.classList.remove('show-order'); updateStart(); if(!padOn()) $('#search').focus(); }
+// Gerichte eingeben: am iPhone immer zuerst der Ziffernblock (auch wenn vorher auf ABC umgeschaltet wurde)
+function goDishes(){ document.body.classList.remove('show-order'); if(MOBILE.matches) setPad(true); updateStart(); if(!padOn()) $('#search').focus(); }
 document.addEventListener('click', e => { if(e.target.closest('#addFirst')) goDishes(); });
 
 // Bestellfenster immer von oben zeigen (iPhone scrollte sonst ans Ende)
@@ -468,7 +469,7 @@ $('#custInfo').addEventListener('click', e => { if(e.target.id !== 'custClear') 
 
 $('#btnNew').onclick = () => {
   if(order.items.length && !confirm('Neue Bestellung beginnen? Die aktuelle Bestellung wird verworfen.')) return;
-  resetOrder(); document.body.classList.remove('show-order'); $('#search').value = ''; activeCat = null; renderCategories(); renderDishes();
+  resetOrder(); document.body.classList.remove('show-order'); $('#search').value = ''; if(MOBILE.matches) setPad(true); activeCat = null; renderCategories(); renderDishes();
   if(!matchMedia('(max-width:700px)').matches) $('#orderType button.on')?.focus();
 };
 $('#btnClear').onclick = () => { if(order.items.length && !confirm('Bestellung wirklich löschen?')) return; resetOrder(); };
@@ -670,7 +671,7 @@ const run = kinds => async () => {
   if(!kinds.length) return toast('Keine Küchenartikel.');
   await archive(o);
   const ok = await doPrint(o, kinds);
-  if(ok && kinds.length > 1 && settings.clearAfterPrint){ resetOrder(); document.body.classList.remove('show-order'); }
+  if(ok && kinds.length > 1 && settings.clearAfterPrint){ resetOrder(); document.body.classList.remove('show-order'); if(MOBILE.matches) setPad(true); }
 };
 $('#btnReceipt').onclick = run(['receipt']);
 $('#btnKitchen').onclick = run(['kitchen']);

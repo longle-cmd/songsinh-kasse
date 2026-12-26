@@ -290,7 +290,7 @@ function renderCart(){
       <div class="t" data-a="edit" style="cursor:pointer" title="Antippen: Optionen ändern">${l.nr?esc(l.nr)+'. ':''}${esc(l.name)}</div>
       <div class="p">${eur(l.unit*l.qty)}</div>
       ${(l.opts.length||l.note)?`<div class="o">${l.opts.map(o=>esc(o.name)).join(', ')}${l.note?` <i>„${esc(l.note)}“</i>`:''}</div>`:''}
-    </li>`).join('') : '<li class="empty"><button type="button" class="add-first" id="addFirst"><span>＋</span> Gerichte hinzufügen</button></li>';
+    </li>`).join('') + '<li class="empty more"><button type="button" class="add-first" id="addFirst"><span>＋</span> Weitere Gerichte</button></li>' : '<li class="empty"><button type="button" class="add-first" id="addFirst"><span>＋</span> Gerichte hinzufügen</button></li>';
   $('#total').textContent = eur(total());
   updateStart();
   const min = +String(settings.minOrder||'').replace(',', '.') || 0, miss = min - total();
@@ -343,8 +343,6 @@ function chooseType(t){
 function updateStart(){
   const mobile = matchMedia('(max-width:700px)').matches;
   document.body.classList.toggle('start', mobile && !order.started && !order.items.length);
-  $('#toDishes').classList.toggle('hidden', !order.items.length);
-  $('#toDishes').textContent = '＋ Weitere Gerichte hinzufügen';
   const who = order.type === 'tisch' ? (order.table ? 'Tisch ' + order.table : '') : (order.customer || order.phone || '');
   $('#typeChip').innerHTML = `${TYPE_ICON[order.type]||''} <b>${TYPE_NAME[order.type]||''}</b>${who ? ' · ' + esc(who) : ''} <span>✎</span>`;
 }
@@ -355,7 +353,6 @@ $('#startSheet').addEventListener('click', e => {
   chooseType(b.dataset.start);
 });
 $('#typeChip').onclick = () => document.body.classList.add('show-order');
-$('#toDishes').onclick = () => { document.body.classList.remove('show-order'); updateStart(); };
 ['#custName','#custPhone','#tableNo'].forEach(s => $(s).addEventListener('input', updateStart));
 CUST_FIELDS.forEach(([sel,k]) => $(sel).addEventListener('input', e => {
   order[k] = e.target.value;

@@ -334,3 +334,5 @@ button.link{border:none;background:none;padding:0;color:var(--accent);text-decor
   border-radius:12px;padding:.8rem 1.2rem;font-size:1.05rem;font-weight:600;cursor:pointer}
 .cart .empty .add-first span{font-size:1.4rem;line-height:1}
 .cart .empty .add-first:hover{background:var(--accent);color:#fff}
+.cart .empty.more{padding:.6rem 0}
+.cart .empty.more .add-first{padding:.5rem 1rem;font-size:.95rem}

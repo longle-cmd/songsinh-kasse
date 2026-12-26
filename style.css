@@ -639,3 +639,14 @@ dialog{position:fixed}
 dialog .dlg-x{position:absolute;top:.5rem;right:.5rem;z-index:5;width:2.6rem;height:2.6rem;padding:0;border:none;border-radius:50%;background:var(--bg);color:var(--ink);font-size:1.3rem;line-height:1;cursor:pointer}
 dialog .dlg-x:hover{background:var(--line)}
 #callDialog h2,#custDialog h2,#histDialog h2,#setDialog h2{padding-right:3rem}
+/* Einstellungen: alle Reiter sichtbar, kein Seitwärts-Ziehen */
+.set-tabs{flex-wrap:wrap;overflow:visible}
+.set-tabs button{flex:1 1 auto}
+.set-tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:.25rem}
+.set-tabs button{padding:.5rem .2rem;font-size:.95rem;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:700px){ .set-tabs{grid-template-columns:repeat(3,1fr)} }
+.set-tabs{grid-template-columns:repeat(5,auto);justify-content:space-between}
+.set-tabs button{padding:.5rem .55rem;overflow:visible}
+@media (max-width:700px){ .set-tabs{grid-template-columns:repeat(3,1fr)} #setDialog h2{min-height:2.9rem;margin-bottom:.2rem} }
+.set-tabs{gap:0}
+.set-tabs button{padding:.5rem .4rem;font-size:.92rem}

@@ -46,6 +46,7 @@ http.createServer((req, res) => {
     const ka = setInterval(() => res.write(': ka\n\n'), 25000);
     req.on('close', () => { clearInterval(ka); clients.delete(res); }); return;
   }
+  if(u.pathname === '/clear'){ log = []; saveLog(); res.writeHead(200, { ...CORS, 'Content-Type': 'application/json' }); return res.end('{"ok":true}'); }
   if(u.pathname === '/test'){ call(u.searchParams.get('nr') || '', 'Test'); res.writeHead(200, { ...CORS, 'Content-Type': 'application/json' }); return res.end('{"ok":true}'); }
   res.writeHead(200, { ...CORS, 'Content-Type': 'application/json; charset=utf-8' });
   res.end(JSON.stringify({ ok: true, status, host, calls: u.pathname === '/log' ? log : log.slice(0, 10) }));

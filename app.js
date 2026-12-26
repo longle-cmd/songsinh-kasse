@@ -820,6 +820,13 @@ $('#histList').addEventListener('click', async e => {
 // ---------- Anrufe (FRITZ!Box über den Server) ----------
 function showCall(call){
   logCallLocal(call);
+  // wie bei WinOrder: Anrufliste mit dem neuen Anruf und Kundendetails öffnen (sonst kleines Fenster, wenn gerade ein anderes Fenster offen ist)
+  if($('#callDialog').open || ![...document.querySelectorAll('dialog')].some(d => d.open)){
+    callRange = 0; callSel = 0; $('#callRange').querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.d === '0'));
+    renderCallLog().then(() => { if(!$('#callDialog').open) $('#callDialog').showModal(); $('#callLief').focus(); });
+    try { navigator.vibrate && navigator.vibrate(200); } catch {}
+    return;
+  }
   const box = $('#calls'), c = (call.customers || [])[0];
   const el = document.createElement('div'); el.className = 'call';
   const t = new Date(call.time).toLocaleTimeString('de-DE', { hour:'2-digit', minute:'2-digit' });
@@ -896,60 +903,103 @@ async function loadCallLog(){
   return [...m.values()].sort((a, b) => b.time - a.time);
 }
 const dig = p => window.Kunden ? Kunden.digits(p) : String(p || '').replace(/\D/g, '');
-async function custForNumbers(nums){
-  const out = {};
+async function custForNumbers(nums){                 // Nummer → alle Kunden mit dieser Nummer
+  const out = {}, m = (d, p) => p.length >= 5 && (p === d || p.endsWith(d) || d.endsWith(p));
   if(window.Kunden && Store.mode !== 'server'){
-    const map = {}; Kunden.all().forEach(k => { const d = dig(k.phone); if(d.length >= 5 && !map[d]) map[d] = k; });
-    nums.forEach(n => { const d = dig(n); if(d.length < 5) return;
-      out[n] = map[d] || Object.entries(map).find(([p]) => p.endsWith(d) || d.endsWith(p))?.[1]; });
+    const all = Kunden.all().map(k => [dig(k.phone), k]);
+    nums.forEach(n => { const d = dig(n); if(d.length < 5) return; out[n] = all.filter(([p]) => m(d, p)).map(x => x[1])
+      .sort((a, b) => (dig(b.phone) === d) - (dig(a.phone) === d) || (+b.orders || 0) - (+a.orders || 0)); });
   } else await Promise.all(nums.map(async n => { const d = dig(n); if(d.length < 5) return;
-      out[n] = ((await Store.kSearch(d).catch(() => [])) || []).find(k => dig(k.phone) === d || dig(k.phone).endsWith(d) || d.endsWith(dig(k.phone))); }));
+      out[n] = ((await Store.kSearch(d).catch(() => [])) || []).filter(k => m(d, dig(k.phone))); }));
   return out;
 }
-let callRange = 0, callRows = [];
+// Rufnummer lesbar: 0171-4908004, 04164-811016
+function fmtNr(n){ const d = String(n || '').replace(/\D/g, ''); if(!d) return '';
+  const pre = /^01[5-7]/.test(d) ? 4 : /^0(30|40|69|89)/.test(d) ? 3 : /^0[2-9]/.test(d) ? 5 : 0;
+  return pre && d.length > pre + 2 ? d.slice(0, pre) + '-' + d.slice(pre) : d; }
+function netz(n){ const d = String(n || '').replace(/\D/g, ''); if(!d) return '';
+  const p4 = d.slice(0, 4);
+  if(['0151','0160','0170','0171','0175'].includes(p4)) return 'Telekom D1';
+  if(['0152','0162','0172','0173','0174'].includes(p4)) return 'Vodafone D2';
+  if(['0155','0157','0159','0163','0176','0177','0178','0179'].includes(p4)) return 'O2';
+  if(/^01[5-7]/.test(d)) return 'Mobil';
+  const ON = { '04164':'Harsefeld', '04161':'Buxtehude', '04141':'Stade', '040':'Hamburg' };
+  const k = Object.keys(ON).find(x => d.startsWith(x)); return k ? ON[k] : /^0/.test(d) ? 'Festnetz' : '';
+}
+let callRange = 0, callRows = [], callSel = 0, callCust = {}, callOrders = [];
 const dayStart = off => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - off); return d.getTime(); };
+const mmss = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+const callOrd = c => { const cd = dig(c.number); return cd.length >= 5 && callOrders.find(o => o.time >= c.time - 60000 && o.time <= c.time + 3 * 3600e3
+  && dig(o.phone) && (dig(o.phone).endsWith(cd) || cd.endsWith(dig(o.phone)))); };
 async function renderCallLog(){
   const all = await loadCallLog();
   const from = dayStart(callRange), to = callRange === 1 ? dayStart(0) : Infinity;
   const list = callRows = all.filter(c => c.time >= from && c.time < to);
-  const cust = await custForNumbers([...new Set(list.map(c => c.number).filter(Boolean))]);
-  const orders = (callRange === 0 ? await Store.history().catch(() => []) : []).filter(o => !o.storno);
-  const mmss = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  callCust = await custForNumbers([...new Set(list.map(c => c.number).filter(Boolean))]);
+  callOrders = (callRange === 0 ? await Store.history().catch(() => []) : []).filter(o => !o.storno);
   const ans = list.filter(c => c.answered).length, miss = list.filter(c => c.done && !c.answered).length;
-  $('#callSum').textContent = list.length ? `${list.length} Anrufe · ${ans} angenommen · ${miss} verpasst` : '';
-  let lastDay = '';
+  $('#callSum').textContent = `Anrufliste (${list.length} Anrufe${list.length ? ` · ${ans} angenommen · ${miss} verpasst` : ''})`;
+  if(callSel >= list.length) callSel = 0;
   $('#callList').innerHTML = list.length ? list.map((c, i) => {
-    const d = new Date(c.time), day = d.toLocaleDateString('de-DE', { weekday:'long', day:'2-digit', month:'2-digit' });
-    const k = cust[c.number], cd = dig(c.number);
-    const ord = cd.length >= 5 && orders.find(o => o.time >= c.time - 60000 && o.time <= c.time + 3 * 3600e3 && dig(o.phone) && (dig(o.phone).endsWith(cd) || cd.endsWith(dig(o.phone))));
-    const st = c.test || c.line === 'Test' ? '<span class="muted">Test</span>' : c.answered ? `<span class="ok">✓ angenommen${c.done ? ' · ' + mmss(c.dur || 0) : ''}</span>`
-      : c.done ? '<span class="red">✗ verpasst</span>' : c.time > Date.now() - 120000 ? '<span>📞 klingelt …</span>' : '<span class="muted">–</span>';
-    const head = callRange !== 0 && day !== lastDay ? `<h3 class="c-day">${day}</h3>` : ''; lastDay = day;
-    return `${head}<div class="crow${c.done && !c.answered && !ord ? ' missed' : ''}">
-      <b class="c-t">${hhmm(d)}</b>
-      <div class="c-m"><div><b>${esc(k ? k.name : c.number ? 'Unbekannt' : 'Nummer unterdrückt')}</b> ${c.number ? `<a href="tel:${esc(c.number)}">${esc(c.number)}</a>` : ''}</div>
-        ${k ? `<div class="muted">${esc([k.street, [k.zip, k.city].filter(Boolean).join(' ')].filter(Boolean).join(', '))}${k.no ? ` · Kd-Nr. ${esc(k.no)}` : ''}</div>` : ''}
-        <div>${st}${ord ? ` · <span class="ok">🧾 bestellt #${ord.no} (${eur(oSum(ord))})</span>` : c.done && !c.answered ? ' · <b class="red">zurückrufen?</b>' : ''}</div></div>
-      ${c.number ? `<button type="button" data-ci="${i}">${k ? 'Übernehmen' : 'Neuer Kunde'}</button>` : ''}</div>`; }).join('')
-    : `<p class="muted">Keine Anrufe ${callRange === 0 ? 'heute' : callRange === 1 ? 'gestern' : 'in diesem Zeitraum'}.</p>`
-      + (Store.mode !== 'server' && !settings.callMonitor ? '<p class="muted">Die Anruferkennung ist aus: Einstellungen → 📞 Anrufe.</p>' : '');
-  $('#callList').dataset.cust = '';
-  callRows.cust = cust;
+    const d = new Date(c.time), ord = callOrd(c);
+    const st = c.line === 'Test' ? 'Test' : c.answered ? `✓ ${c.done ? mmss(c.dur || 0) : 'spricht'}` : c.done ? '✗ verpasst' : c.time > Date.now() - 120000 ? '📞 klingelt' : '';
+    return `<tr data-ci="${i}" class="${i === callSel ? 'sel' : ''}${c.done && !c.answered && !ord ? ' missed' : ''}">
+      <td>${callRange > 1 ? d.toLocaleDateString('de-DE', { day:'2-digit', month:'2-digit' }) + ' ' : ''}${d.toLocaleTimeString('de-DE')}</td>
+      <td>${esc(c.line && c.line !== 'Test' ? c.line : '')}</td><td>${c.number ? esc(fmtNr(c.number)) : '<i>unterdrückt</i>'}</td>
+      <td>${esc(netz(c.number))}</td><td>${st}${ord ? ' · 🧾' : ''}</td></tr>`; }).join('')
+    : `<tr><td colspan="5" class="muted">Keine Anrufe ${callRange === 0 ? 'heute' : callRange === 1 ? 'gestern' : 'in diesem Zeitraum'}.${
+        Store.mode !== 'server' && !settings.callMonitor ? ' Die Anruferkennung ist aus: Einstellungen → 📞 Anrufe.' : ''}</td></tr>`;
+  renderCallDetail();
+}
+function renderCallDetail(){
+  const c = callRows[callSel], el = $('#callDetail');
+  $('#callList').querySelectorAll('tr[data-ci]').forEach(tr => tr.classList.toggle('sel', +tr.dataset.ci === callSel));
+  $('#callAbh').disabled = $('#callLief').disabled = !(c && c.number);
+  if(!c){ el.innerHTML = ''; return; }
+  const ks = callCust[c.number] || [], k = ks[0], ord = callOrd(c);
+  const row = (l, v) => v ? `<div class="cd-l">${l}</div><div>${v}</div>` : '';
+  el.innerHTML = `<div class="cd-h">Details:</div><div class="cd-g">
+    ${row('Rufnummer:', c.number ? `<a href="tel:${esc(c.number)}">${esc(c.number)}</a>` : 'unterdrückt')}
+    ${k ? row('Kunden-Nr.:', esc(k.no || '–')) + row('Name:', `<b>${esc(k.name)}</b>`) + row('Adresse:', esc([k.street, k.street2].filter(Boolean).join(', ')))
+        + row('Ort:', esc([k.zip, k.city].filter(Boolean).join(' '))) + row('Letzte Bestellung:', esc(k.last || '')) + row('Anzahl Bestellungen:', String(+k.orders || 0))
+        + row('Interner Kommentar:', k.intern ? `<span class="intern">${esc(k.intern)}</span>` : '')
+        : row('Kunde:', c.number ? 'Unbekannt – neuer Kunde' : '')}
+    ${row('Gespräch:', c.answered ? `angenommen${c.ext ? ' (Tel. ' + esc(c.ext) + ')' : ''}${c.done ? ', Dauer ' + mmss(c.dur || 0) : ''}` : c.done ? '<b class="red">verpasst – zurückrufen?</b>' : '')}
+    ${ord ? row('Bestellt:', `<span class="ok">🧾 #${ord.no} um ${hhmm(new Date(ord.time))} · ${eur(oSum(ord))}</span>`) : ''}
+    ${ks.length > 1 ? row('', `<span class="muted">+ ${ks.length - 1} weitere Kunden mit gleicher Rufnummer: ${ks.slice(1, 4).map(x => esc(x.name)).join(', ')}</span>`) : ''}
+  </div>`;
 }
 const openCallLog = async () => { if($('#histDialog').open) $('#histDialog').close(); if($('#setDialog').open) $('#setDialog').close();
-  await renderCallLog(); $('#callDialog').showModal(); };
+  callSel = 0; await renderCallLog(); $('#callDialog').showModal(); };
 $('#btnCallLog').onclick = openCallLog;
 $('#btnCallLog2').onclick = openCallLog;
-$('#callRange').addEventListener('click', e => { const b = e.target.closest('[data-d]'); if(!b) return; callRange = +b.dataset.d;
+$('#callRange').addEventListener('click', e => { const b = e.target.closest('[data-d]'); if(!b) return; callRange = +b.dataset.d; callSel = 0;
   $('#callRange').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); renderCallLog(); });
-$('#callList').addEventListener('click', e => { const b = e.target.closest('[data-ci]'); if(!b) return;
-  const c = callRows[+b.dataset.ci], k = callRows.cust[c.number];
+$('#callList').addEventListener('click', e => { const tr = e.target.closest('tr[data-ci]'); if(!tr) return; callSel = +tr.dataset.ci; renderCallDetail(); });
+$('#callList').addEventListener('dblclick', e => { if(e.target.closest('tr[data-ci]')) takeCall('lieferung'); });
+function takeCall(type){
+  const c = callRows[callSel]; if(!c || !c.number) return;
+  const k = (callCust[c.number] || [])[0];
   if(order.items.length && (order.custNo || order.phone) && !confirm('Die offene Bestellung gehört zu einem anderen Kunden. Trotzdem übernehmen?')) return;
   $('#callDialog').close();
+  order.type = type;
   if(k) pickCustomer(k);
   else { Object.assign(order, { custNo:'', custInfo:null, custNew:true, customer:'', phone:c.number, street:'', street2:'', zip:'', city:'', dnote:'' });
-    if(order.type === 'tisch') order.type = 'abholung'; save(); renderHead(); $('#custName').focus(); }
+    save(); renderHead(); renderCart(); $('#custName').focus(); }
+}
+$('#callAbh').onclick = () => takeCall('abholung');
+$('#callLief').onclick = () => takeCall('lieferung');
+$('#callDialog').addEventListener('keydown', e => {
+  if(e.key === 'ArrowDown' || e.key === 'ArrowUp'){ e.preventDefault(); callSel = Math.max(0, Math.min(callRows.length - 1, callSel + (e.key === 'ArrowDown' ? 1 : -1)));
+    renderCallDetail(); $('#callList tr.sel')?.scrollIntoView({ block:'nearest' }); }
+  if(e.key === 'Enter' && !e.target.closest('button')){ e.preventDefault(); takeCall('lieferung'); }
 });
+$('#callClear').onclick = async () => {
+  if(!confirm('Ganze Anrufliste löschen?')) return;
+  localStorage.removeItem('callLog');
+  if(Store.mode === 'server') await Store.callClear().catch(() => {}); else await fetch(HELPER + '/clear', { method:'POST' }).catch(() => {});
+  callSel = 0; renderCallLog();
+};
 
 // ---------- Einstellungen ----------
 let shownNextNo = null;

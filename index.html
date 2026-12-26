@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
 <title>Kasse</title>
-<link rel="stylesheet" href="style.css?v=1798302214">
+<link rel="stylesheet" href="style.css?v=1798302357">
 </head>
 <body>
 <div id="app">
@@ -224,18 +224,24 @@
     <h2>📞 Anrufliste</h2>
     <div class="seg" id="callRange"><button type="button" data-d="0" class="on">Heute</button><button type="button" data-d="1">Gestern</button><button type="button" data-d="7">7 Tage</button><button type="button" data-d="30">30 Tage</button></div>
     <div id="callSum" class="muted"></div>
-    <div id="callList"></div>
-    <div class="dlg-actions"><button value="close" class="primary">Schließen</button></div>
+    <div class="ctab-wrap"><table class="ctab"><thead><tr><th>Uhrzeit</th><th>Leitung</th><th>Rufnummer</th><th>Netz</th><th>Angenommen</th></tr></thead><tbody id="callList"></tbody></table></div>
+    <div id="callDetail" class="cdetail"></div>
+    <div class="dlg-actions cl-actions">
+      <button type="button" id="callClear" class="ghost danger">Anrufliste löschen</button>
+      <button value="close" class="ghost">Abbruch [Esc]</button>
+      <button type="button" id="callAbh">Abholung</button>
+      <button type="button" id="callLief" class="primary">Lieferung [Enter]</button>
+    </div>
   </form>
 </dialog>
 
-<script src="menu.js?v=1798302214"></script>
+<script src="menu.js?v=1798302357"></script>
 <datalist id="placeList"><option>Harsefeld</option><option>Ohrensen</option><option>Hollenbeck</option><option>Ahlerstedt</option><option>Bargstedt</option><option>Bliedersdorf</option><option>Griemshorst</option><option>Issendorf</option><option>Kakerbeck</option><option>Kammerbusch</option><option>Revenahe</option><option>Ruschwedel</option><option>Ahrensmoor</option><option>Ahrenswohlde</option><option>Bokel</option><option>Brest</option><option>Doosthof</option><option>Helmste</option><option>Klethen</option><option>Nottensdorf</option><option>Oersdorf</option><option>Ottendorf</option><option>Postmoor</option><option>Wangersen</option><option>Wiegersen</option></datalist>
-<script src="kunden.js?v=1798302214"></script>
-<script src="store.js?v=1798302214"></script>
-<script src="logo.js?v=1798302214"></script>
-<script src="qr.js?v=1798302214"></script>
-<script src="epson.js?v=1798302214"></script>
-<script src="app.js?v=1798302214"></script>
+<script src="kunden.js?v=1798302357"></script>
+<script src="store.js?v=1798302357"></script>
+<script src="logo.js?v=1798302357"></script>
+<script src="qr.js?v=1798302357"></script>
+<script src="epson.js?v=1798302357"></script>
+<script src="app.js?v=1798302357"></script>
 </body>
 </html>

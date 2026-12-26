@@ -68,10 +68,11 @@ function onCall(cb, upd){
 }
 const callStatus = () => mode === 'server' ? api('calls') : Promise.resolve({ status:'nur mit Server', calls:[] });
 const callTest = number => post('call-test', { number });
+const callClear = () => post('call-clear', {});
 const info = () => mode === 'server' ? api('info') : Promise.resolve(null);
 const findEpson = () => api('find-epson');
 const impl = () => mode === 'server' ? server : local;
-const S = { init, onCall, callStatus, callTest, info, findEpson, get mode(){ return mode; } };
+const S = { init, onCall, callStatus, callTest, callClear, info, findEpson, get mode(){ return mode; } };
 Object.keys(local).forEach(k => S[k] = (...a) => impl()[k](...a));
 // Drucker-Wahl gilt pro Gerät (PC → Star/Epson, iPhone → Epson-App), auch wenn sich alle den PC-Server teilen
 const DEVICE_KEYS = ['kitchenPrinter', 'receiptPrinter', 'paper'];

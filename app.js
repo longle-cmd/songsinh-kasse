@@ -105,6 +105,10 @@ $('#numpad .np-keys').addEventListener('click', e => {
   s.dispatchEvent(new Event('input'));
 });
 $('#btnPad').addEventListener('click', () => setPad(!padOn()));
+// Kategorien links am PC: standardmäßig aus, per ☰ einblenden
+const setCats = on => { document.body.classList.toggle('cats-off', !on); localStorage.setItem('catsPC', on ? '1' : '0'); $('#btnCats').classList.toggle('on', on); };
+$('#btnCats').addEventListener('click', () => setCats(document.body.classList.contains('cats-off')));
+setCats(localStorage.getItem('catsPC') === '1');
 $('#search').addEventListener('focus', () => { if(padOn()) $('#search').blur(); });
 if(MOBILE.matches) setPad(localStorage.getItem('numpad') !== '0');
 $('#search').addEventListener('keydown', e => {

@@ -306,3 +306,10 @@ button.link{border:none;background:none;padding:0;color:var(--accent);text-decor
   .topbar .brand{display:none}
   .to-dishes{display:block;width:100%;margin-top:.6rem;padding:.85rem;border:none;border-radius:12px;background:var(--accent);color:#fff;font-size:1.05rem;font-weight:600}
 }
+
+/* ---------- Kategorien-Leiste am PC ein-/ausblenden ---------- */
+.cats-toggle.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+@media (min-width:1001px){ body.cats-off #app{grid-template-columns:1fr 380px;grid-template-areas:"top top" "dish order"} }
+@media (min-width:701px) and (max-width:1000px){ body.cats-off #app{grid-template-areas:"top top" "dish order";grid-template-rows:auto 1fr} }
+@media (min-width:701px){ body.cats-off .categories{display:none} }
+@media (max-width:700px){ .cats-toggle{display:none} }

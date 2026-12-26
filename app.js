@@ -196,8 +196,11 @@ function updOptTotal(){
   if(!current) return;
   let unit = current.it.price;
   current.gs.forEach((g, gi) => document.querySelectorAll(`#optGroups input[name="g${gi}"]:checked`).forEach(inp => unit += g.choices[+inp.value].price || 0));
-  $('#optOk').textContent = `${$('#optOk').dataset.label}  ${eur(unit * readQty())}`;
+  const n = readQty();
+  $('#optOk').textContent = `${n > 1 ? n + '× ' : ''}${$('#optOk').dataset.label}  ${eur(unit * n)}`;
+  document.querySelectorAll('#optQuick button').forEach(b => b.classList.toggle('on', +b.dataset.q === n));
 }
+$('#optQuick').addEventListener('click', e => { const b = e.target.closest('[data-q]'); if(!b) return; $('#optQty').value = b.dataset.q; updOptTotal(); });
 $('#optGroups').addEventListener('change', updOptTotal);
 $('#optQty').addEventListener('input', updOptTotal);
 $('#optX').onclick = () => $('#optDialog').close('cancel');

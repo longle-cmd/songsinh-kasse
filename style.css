@@ -424,8 +424,8 @@ button.link{border:none;background:none;padding:0;color:var(--accent);text-decor
   body.pad-on #toast{top:auto;bottom:1rem;left:1rem;transform:none;z-index:30;max-width:40vw}
 }
 @media (min-width:1001px){
-  body.pad-on #app{grid-template-columns:190px 1fr 460px 360px;grid-template-areas:"top top top top" "cat dish pad order"}
-  body.pad-on.cats-off #app{grid-template-columns:1fr 460px 360px;grid-template-areas:"top top top" "dish pad order"}
+  body.pad-on #app{grid-template-columns:190px minmax(320px,1fr) minmax(460px,1.25fr) 340px;grid-template-areas:"top top top top" "cat dish pad order"}
+  body.pad-on.cats-off #app{grid-template-columns:minmax(360px,1fr) minmax(460px,1.25fr) 340px;grid-template-areas:"top top top" "dish pad order"}
 }
 @media (min-width:701px) and (max-width:1000px){
   body.pad-on #app{grid-template-columns:1fr 260px 320px;grid-template-areas:"top top top" "cat pad order" "dish pad order"}
@@ -467,4 +467,15 @@ body.pad-on .np-display{display:flex;align-items:baseline;gap:.7rem;padding:.35r
   body.pad-on .np-in{font-size:3.2rem;line-height:1}
   body.pad-on .np-hit{font-size:1.05rem;min-height:2.7em}
   .np-keys button{font-size:1.7rem}
+}
+/* Surface: quadratische Tasten (so breit wie hoch), Block unten in der Spalte */
+@media (min-width:701px){
+  body.pad-on .numpad .np-keys{flex:none;grid-auto-rows:auto;margin-top:auto;min-height:0}
+  body.pad-on .numpad .np-keys button{aspect-ratio:1 / 1;height:auto}
+  body.pad-on .numpad .np-keys .zero,body.pad-on .numpad .np-keys .abc{aspect-ratio:auto}
+  body.pad-on .numpad .np-keys .bs,body.pad-on .numpad .np-keys .ok{aspect-ratio:auto}
+}
+@media (min-width:701px){
+  body.pad-on .numpad .np-keys .zero{aspect-ratio:3 / 1}
+  body.pad-on .numpad .np-keys .abc{aspect-ratio:2 / 1}
 }

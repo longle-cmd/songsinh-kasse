@@ -1034,13 +1034,13 @@ $('#callClear').onclick = async () => {
 };
 
 // ---------- Erweiterte Kundensuche ----------
-let csRows = [], csSel = 0, csSort = { k:'no', dir:1 }, csTimer = null;
+let csIndex = null, csRows = [], csSel = 0, csSort = { k:'no', dir:1 }, csTimer = null;
 const csDate = s => { const m = /(\d{1,2})\.(\d{1,2})\.(\d{2,4})/.exec(s || ''); return m ? new Date(+(m[3].length === 2 ? '20' + m[3] : m[3]), m[2] - 1, +m[1]).getTime() : 0; };
 const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ß/g, 'ss').replace(/str(\.|asse)\b/g, 'str');
 async function csSearch(){
   const f = {}; document.querySelectorAll('#custDialog [data-f]').forEach(i => { if(i.value.trim()) f[i.dataset.f] = i.value.trim(); });
   let base;   // ohne Suchbegriff: alle Kunden (wie bei WinOrder)
-  if(window.Kunden && Store.mode !== 'server') base = Kunden.all();
+  if(window.Kunden && Store.mode !== 'server') base = csIndex || (csIndex = Kunden.all().map(k => Object.assign(k, { _t: norm([k.name, k.street, k.street2, k.zip, k.city, k.no, k.email].join(' ')) + ' ' + dig(k.phone) })));
   else base = (await Store.kSearch(f.phone || f.no || f.name || f.street || f.city || f.all || '').catch(() => [])) || [];
   const words = f.all ? norm(f.all).split(/\s+/).filter(Boolean) : [];
   const hit = k => {
@@ -1049,7 +1049,7 @@ async function csSearch(){
     if(f.city && !norm([k.zip, k.city].join(' ')).includes(norm(f.city))) return false;
     if(f.phone && !dig(k.phone).includes(dig(f.phone))) return false;
     if(f.no && !String(k.no || '').startsWith(f.no)) return false;
-    if(words.length){ const t = norm([k.name, k.street, k.street2, k.zip, k.city, k.no, k.email].join(' ')) + ' ' + dig(k.phone);
+    if(words.length){ const t = k._t || norm([k.name, k.street, k.street2, k.zip, k.city, k.no, k.email].join(' ')) + ' ' + dig(k.phone);
       if(!words.every(w => t.includes(w) || (/\d{3,}/.test(w) && dig(k.phone).includes(dig(w))))) return false; }
     return true;
   };
@@ -1057,11 +1057,11 @@ async function csSearch(){
   const key = { orders: k => +k.orders || 0, last: k => csDate(k.last), no: k => +k.no || 0 }[csSort.k] || (k => norm(k[csSort.k]));
   list.sort((a, b) => { const x = key(a), y = key(b); return (x > y ? 1 : x < y ? -1 : 0) * csSort.dir; });
   csRows = list; csSel = 0;
-  $('#csSum').textContent = `${list.length.toLocaleString('de-DE')} Kunden${list.length > 1000 ? ' – die ersten 1.000 werden angezeigt, zum Eingrenzen tippen' : ''}`;
+  $('#csSum').textContent = `${list.length.toLocaleString('de-DE')} Kunden${list.length > 400 ? ' – die ersten 400 werden angezeigt, zum Eingrenzen tippen' : ''}`;
   csRender();
 }
 function csRender(){
-  $('#csList').innerHTML = csRows.slice(0, 1000).map((k, i) => `<tr data-i="${i}" class="${i === csSel ? 'sel' : ''}">
+  $('#csList').innerHTML = csRows.slice(0, 400).map((k, i) => `<tr data-i="${i}" class="${i === csSel ? 'sel' : ''}">
     <td>${esc(k.no || '')}</td><td><b>${esc(k.name || '')}</b></td><td>${esc([k.street, k.street2].filter(Boolean).join(', '))}</td>
     <td>${esc([k.zip, k.city].filter(Boolean).join(' '))}</td><td>${esc(fmtNr(k.phone) || k.phone || '')}</td><td>${esc(k.email || '')}</td><td>${+k.orders || 0}</td><td>${esc(k.last || '')}</td></tr>`).join('');
   document.querySelectorAll('#custDialog th[data-s]').forEach(th => th.textContent = th.textContent.replace(/ [▴▾]$/, '') + (th.dataset.s === csSort.k ? (csSort.dir < 0 ? ' ▾' : ' ▴') : ''));
@@ -1085,9 +1085,9 @@ function csTake(type){
   if(order.items.length && (order.custNo || order.phone) && !confirm('Die offene Bestellung gehört zu einem anderen Kunden. Trotzdem übernehmen?')) return;
   $('#custDialog').close(); order.type = type; pickCustomer(k);
 }
-$('#btnCust').onclick = async () => { document.querySelectorAll('#custDialog [data-f]').forEach(i => i.value = ''); csSort = { k:'no', dir:1 };
+$('#btnCust').onclick = async () => { csIndex = null; document.querySelectorAll('#custDialog [data-f]').forEach(i => i.value = ''); csSort = { k:'no', dir:1 };
   $('#custDialog').showModal(); $('#custDialog .cs-all').focus(); await csSearch(); };
-$('#custDialog').addEventListener('input', e => { if(!e.target.dataset.f) return; clearTimeout(csTimer); csTimer = setTimeout(csSearch, 150); });
+$('#custDialog').addEventListener('input', e => { if(!e.target.dataset.f) return; clearTimeout(csTimer); csTimer = setTimeout(csSearch, 80); });
 $('#custDialog thead').addEventListener('click', e => { const th = e.target.closest('[data-s]'); if(!th) return;
   csSort = { k: th.dataset.s, dir: csSort.k === th.dataset.s ? -csSort.dir : (['orders', 'last'].includes(th.dataset.s) ? -1 : 1) }; csSearch(); });
 $('#csList').addEventListener('click', e => { const tr = e.target.closest('tr[data-i]'); if(!tr) return; csSel = +tr.dataset.i; csDetail(); });
@@ -1095,7 +1095,7 @@ $('#csList').addEventListener('dblclick', e => { if(e.target.closest('tr[data-i]
 $('#csAbh').onclick = () => csTake('abholung');
 $('#csLief').onclick = () => csTake('lieferung');
 $('#custDialog').addEventListener('keydown', e => {
-  if(e.key === 'ArrowDown' || e.key === 'ArrowUp'){ e.preventDefault(); csSel = Math.max(0, Math.min(Math.min(csRows.length, 1000) - 1, csSel + (e.key === 'ArrowDown' ? 1 : -1)));
+  if(e.key === 'ArrowDown' || e.key === 'ArrowUp'){ e.preventDefault(); csSel = Math.max(0, Math.min(Math.min(csRows.length, 400) - 1, csSel + (e.key === 'ArrowDown' ? 1 : -1)));
     csDetail(); $('#csList tr.sel')?.scrollIntoView({ block:'nearest' }); }
   if(e.key === 'Enter' && !e.target.closest('button, summary')){ e.preventDefault(); clearTimeout(csTimer); if(csRows.length) csTake('lieferung'); else csSearch(); }
 });

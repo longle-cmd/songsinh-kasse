@@ -10,7 +10,7 @@ const LS = { get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch
 const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const defaults = { name:M.restaurant?.name||'Restaurant', addr1:M.restaurant?.addr1||'', addr2:M.restaurant?.addr2||'',
   phone:M.restaurant?.phone||'', taxId:'', footer:'Vielen Dank für Ihren Besuch!', paper:'80', kitchenSize:'normal',
-  kitchenCopyPerCategory:true, clearAfterPrint:true, nextNo:1, showLogo:true, logoWidth:'25',
+  kitchenCopyPerCategory:true, clearAfterPrint:true, nextNo:1, showLogo:true, logoWidth:'25', minOrder:'10',
   kitchenPrinter:IOS?'tpa':'epson', receiptPrinter:IOS?'tpa':'epson', epsonIp:'192.168.178.24', epsonCols:'42',
   callMonitor:false, fritzHost:'fritz.box' };
 const DEFAULT_LOGO = window.DEFAULT_LOGO || '';
@@ -62,17 +62,25 @@ $('#search').addEventListener('keydown', e => {
   if(e.key !== 'Enter') return;
   e.preventDefault();
   const q = e.target.value.trim().toLowerCase();
-  const hit = (nrKey(q) && allItems.find(it => nrKey(it.nr) === nrKey(q))) || (document.querySelectorAll('.dish').length===1 && allItems[+$('.dish').dataset.id]);
-  if(hit){ e.target.value=''; renderDishes(); setTimeout(() => openItem(hit, null, true), 0); }   // per Nummer → Menge abfragen
+  const k = nrKey(q);
+  // Nummer einer Sorte/Größe (z. B. 401 = Ente mittel) → Gericht mit dieser Auswahl öffnen
+  let preset = null;
+  if(k) for(const it of allItems){ groupsOf(it).forEach((g, gi) => g.choices.forEach((c, ci) => { if(!preset && c.nr && nrKey(c.nr) === k) preset = { it, gi, ci }; })); if(preset) break; }
+  const hit = (k && allItems.find(it => nrKey(it.nr) === k || (it.alias && nrKey(it.alias) === k))) || (preset && preset.it)
+            || (document.querySelectorAll('.dish').length===1 && allItems[+$('.dish').dataset.id]);
+  if(!hit) return;
+  e.target.value=''; renderDishes();
+  if(hit.mod){ addLine(hit, [], '', 1); return; }   // Wunsch-Kürzel → sofort ans letzte Gericht
+  setTimeout(() => openItem(hit, null, true, preset && preset.it === hit ? preset : null), 0);   // per Nummer → Menge abfragen
 });
 $('#dishes').addEventListener('click', e => { const b = e.target.closest('.dish'); if(b) openItem(allItems[+b.dataset.id]); });
 
 // ---------- Optionen-Dialog ----------
 let current = null, curQty = 1;
-function openItem(it, editIndex = null, askQty = false){
+function openItem(it, editIndex = null, askQty = false, preset = null){
   const gs = groupsOf(it);
   const existing = editIndex != null ? order.items[editIndex] : null;
-  if(existing == null && !askQty && !gs.some(g => g.type !== 'multi')){ addLine(it, [], '', 1); return; }  // nur optionale Wünsche → direkt hinzufügen (Zeile antippen zum Ändern)
+  if(existing == null && (it.mod || (!askQty && !gs.some(g => g.type !== 'multi')))){ addLine(it, [], '', 1); return; }  // nur optionale Wünsche → direkt hinzufügen (Zeile antippen zum Ändern)
   current = { it, gs, editIndex, fromSearch: askQty };
   curQty = existing ? existing.qty : 1;
   $('#optTitle').textContent = (it.nr ? it.nr + '. ' : '') + it.name;
@@ -82,10 +90,13 @@ function openItem(it, editIndex = null, askQty = false){
   $('#optGroups').innerHTML = gs.map((g, gi) => {
     const multi = g.type === 'multi';
     const req = !multi && g.required !== false;
-    return `<fieldset class="grp"><legend>${esc(g.name)}${req?'<span class="req">Pflicht</span>':''}</legend><div class="choices">` +
+    return `<fieldset class="grp${multi?'':' single'}"><legend>${esc(g.name)}${req?'<span class="req">Pflicht</span>':''}</legend><div class="choices">` +
       g.choices.map((c, ci) => {
-        const checked = existing ? existing.opts.some(o => o.g===gi && o.c===ci) : (!multi && ci===0 && (g.preselect || (req && g.choices.length===1)));
-        return `<label class="choice"><input type="${multi?'checkbox':'radio'}" name="g${gi}" value="${ci}" ${checked?'checked':''} ${req?'required':''}>
+        const checked = existing ? existing.opts.some(o => o.g===gi && o.c===ci)
+                      : preset && preset.gi === gi ? preset.ci === ci : (!multi && ci===0 && (g.preselect || req));
+        if(!multi) return `<label class="choice tile"><input type="radio" name="g${gi}" value="${ci}" ${checked?'checked':''} ${req?'required':''}>
+          <span>${c.nr?`<small>#${esc(c.nr)}</small>`:''}<b>${esc(c.name)}</b><em>${eur(it.price + (c.price||0))}</em></span></label>`;
+        return `<label class="choice"><input type="checkbox" name="g${gi}" value="${ci}" ${checked?'checked':''}>
         <span>${esc(c.name)}${c.price?` ${c.price>0?'+':''}${eur(c.price)}`:''}</span></label>`;
       }).join('') + `</div></fieldset>`;
   }).join('');
@@ -135,6 +146,7 @@ function buildLine(it, opts, note, qty){
 }
 function addLine(it, opts, note, qty){
   if(it.attach && attachExtra(it, qty)) return;
+  if(it.mod){ attachWish(it); return; }
   const l = buildLine(it, opts, note, qty);
   const same = order.items.find(x => x.key===l.key && x.note===l.note && JSON.stringify(x.opts)===JSON.stringify(l.opts));
   if(same) same.qty += qty; else order.items.push(l);
@@ -161,6 +173,26 @@ function attachExtra(it, qty){
   return false;   // kein passendes Gericht → als eigene Zeile
 }
 
+// Wunsch-Kürzel (oz, ok, 0c …) an das letzte Gericht hängen (nicht an Getränke/Extras)
+function attachWish(it){
+  const NO = ['getraenke','extras','lieferkosten','kuerzel'];
+  for(let i = order.items.length - 1; i >= 0; i--){
+    const l = order.items[i], def = allItems[l.key];
+    if(!def || NO.includes(l.cat)) continue;
+    const gs = groupsOf(def);
+    let opts = l.opts.slice();
+    const gi = gs.findIndex(g => g.type === 'multi' && g.choices.some(c => c.name.toLowerCase() === it.name.toLowerCase()));
+    if(gi >= 0){ const ci = gs[gi].choices.findIndex(c => c.name.toLowerCase() === it.name.toLowerCase());
+      if(!opts.some(o => o.g === gi && o.c === ci)) opts.push({ g:gi, c:ci }); }
+    else if(!opts.some(o => o.g < 0 && o.name === it.name)) opts.push({ g:-1, name:it.name, price:0, short:it.short });
+    opts.sort((a,b) => (a.g < 0) - (b.g < 0) || a.g - b.g || (a.c||0) - (b.c||0));
+    Object.assign(l, buildLine(def, opts, l.note, l.qty));
+    save(); renderCart(); toast(`${it.name} → ${def.nr ? def.nr + ' ' : ''}${def.name}`);
+    return;
+  }
+  toast('Erst ein Gericht eingeben, dann den Wunsch.');
+}
+
 // ---------- Warenkorb ----------
 function total(){ return order.items.reduce((s,l)=>s+l.unit*l.qty,0); }
 function renderCart(){
@@ -172,6 +204,8 @@ function renderCart(){
       ${(l.opts.length||l.note)?`<div class="o">${l.opts.map(o=>esc(o.name)).join(', ')}${l.note?` <i>„${esc(l.note)}“</i>`:''}</div>`:''}
     </li>`).join('') : '<li class="empty">Noch keine Gerichte.<br>Tippen Sie links auf ein Gericht.</li>';
   $('#total').textContent = eur(total());
+  const min = +String(settings.minOrder||'').replace(',', '.') || 0, miss = min - total();
+  $('#minHint').textContent = order.type === 'lieferung' && order.items.length && miss > 0.001 ? `Mindestbestellwert ${eur(min)} – es fehlen ${eur(miss)}` : '';
   const n = order.items.reduce((s,l)=>s+l.qty,0);
   $('#mbCount').textContent = n + (n === 1 ? ' Artikel' : ' Artikel'); $('#mbTotal').textContent = eur(total());
   const mb = $('#mobileBar'); mb.classList.toggle('empty', !n);
@@ -208,7 +242,7 @@ function renderCustInfo(){
     + (c.intern ? `<span class="intern">⚠ ${esc(c.intern)}</span>` : '')
     + `<button type="button" class="link" id="custClear">Kunde lösen</button>`;
 }
-$('#orderType').addEventListener('click', e => { const b=e.target.closest('button'); if(!b) return; order.type=b.dataset.type; save(); renderHead(); });
+$('#orderType').addEventListener('click', e => { const b=e.target.closest('button'); if(!b) return; order.type=b.dataset.type; save(); renderHead(); renderCart(); });
 CUST_FIELDS.forEach(([sel,k]) => $(sel).addEventListener('input', e => {
   order[k] = e.target.value;
   if(k === 'phone' && order.custNo){ order.custNo = ''; order.custInfo = null; renderCustInfo(); }   // andere Nummer = anderer Kunde

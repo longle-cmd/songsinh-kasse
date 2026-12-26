@@ -180,9 +180,20 @@ button.link{border:none;background:none;padding:0;color:var(--accent);text-decor
   #optForm #optOk{height:2.8rem;font-size:1rem;white-space:nowrap;padding:0 .6rem}
   #toast{font-size:.9rem;padding:.45rem .8rem;max-width:80%}
   .mobile-bar.empty #mbCount,.mobile-bar.empty #mbTotal{display:none}
+  .grp.single .choices{grid-template-columns:repeat(3,1fr);gap:.35rem}
+  .choice.tile span{min-height:3.6rem;padding:.45rem .25rem;font-size:.95rem}
   .mobile-bar.empty #mbLabel{flex:1;text-align:center}
 }
 
+/* Sorten/Größen als Kacheln mit Endpreis */
+.grp.single .choices{display:grid;grid-template-columns:repeat(auto-fill,minmax(7.2rem,1fr));gap:.45rem}
+.choice.tile span{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.15rem;text-align:center;
+  border-radius:10px;padding:.6rem .4rem;min-height:4.2rem;height:100%}
+.choice.tile b{font-weight:600;line-height:1.15}
+.choice.tile em{font-style:normal;font-size:.85rem;opacity:.85}
+.choice.tile small{font-size:.7rem;opacity:.8}
+.min-hint{color:var(--accent);font-size:.85rem;font-weight:600}
+.min-hint:empty{display:none}
 /* ---------- Bondruck (Star TSP100III, 80 mm Papier = 72 mm Druckbreite) ---------- */
 /* Bon-Stile gelten immer (damit die App die Bonlänge vor dem Druck messen kann) */
 #print-area{display:none;color:#000;background:#fff;font-family:"Arial","Helvetica",sans-serif}

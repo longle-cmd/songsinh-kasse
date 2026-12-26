@@ -2050,7 +2050,7 @@ window.MENU = {
    "items": [
     {
      "nr": "100",
-     "name": "Coca-Cola, Cola Zero, Fanta, Sprite 0,33 l",
+     "name": "0,33 l Getränk",
      "price": 3.0,
      "codes": "3,4",
      "groups": [
@@ -2058,16 +2058,19 @@ window.MENU = {
        "name": "Sorte",
        "choices": [
         {
-         "name": "Coca-Cola"
+         "name": "Cola"
         },
         {
-         "name": "Cola Zero"
+         "name": "Pepsi"
         },
         {
-         "name": "Fanta"
+         "name": "Schwipp Schwapp"
         },
         {
          "name": "Sprite"
+        },
+        {
+         "name": "Fanta"
         }
        ]
       }
@@ -2212,32 +2215,39 @@ window.MENU = {
        "name": "Sauce",
        "choices": [
         {
-         "name": "Currysauce",
+         "name": "süß-sauer"
+        },
+        {
+         "name": "pikant"
+        },
+        {
+         "name": "Erdnuss",
          "price": 0.5
         },
         {
-         "name": "Erdnusssauce",
+         "name": "Thai Curry",
          "price": 0.5
         },
         {
-         "name": "Erdnuss-Currysauce",
+         "name": "Erdnuss Curry",
          "price": 0.5
         },
         {
-         "name": "Rahmsauce",
+         "name": "Chop Suey",
          "price": 0.5
         },
         {
-         "name": "Thai-Currysauce",
+         "name": "Rahm",
          "price": 0.5
         },
         {
-         "name": "pikant",
-         "price": 0
+         "name": "Szechuan",
+         "price": 0.5
         },
         {
-         "name": "süß-sauer",
-         "price": 0
+         "name": "Nummer",
+         "short": "SAUCE NACH NUMMER",
+         "price": -0.5
         }
        ]
       }
@@ -2257,11 +2267,13 @@ window.MENU = {
         },
         {
          "name": "mittel",
-         "price": 2
+         "price": 2,
+         "nr": "401"
         },
         {
          "name": "groß",
-         "price": 4
+         "price": 4,
+         "nr": "402"
         }
        ]
       }
@@ -2297,6 +2309,92 @@ window.MENU = {
     }
    ],
    "info": "200 Extra Reis · 201 Nudeln statt Reis · 202 gebr. Reis statt Reis · 300 Sauce · 400 Ente · 403 Huhn · 500 Dip"
+  },
+  {
+   "id": "kuerzel",
+   "name": "Wünsche (Kürzel)",
+   "tax": 7,
+   "info": "Kürzel eintippen – wird an das letzte Gericht angehängt",
+   "items": [
+    {
+     "nr": "og",
+     "name": "ohne Gemüse",
+     "short": "OHNE GEMÜSE",
+     "price": 0,
+     "mod": true
+    },
+    {
+     "nr": "om",
+     "name": "ohne Geschmacksverstärker",
+     "short": "OHNE GESCHMACKSVERSTÄRKER",
+     "price": 0,
+     "mod": true
+    },
+    {
+     "nr": "oz",
+     "name": "ohne Zwiebel",
+     "short": "OHNE ZWIEBEL",
+     "price": 0,
+     "mod": true
+    },
+    {
+     "nr": "ok",
+     "name": "ohne Knoblauch",
+     "short": "OHNE KNOBLAUCH",
+     "price": 0,
+     "mod": true
+    },
+    {
+     "nr": "op",
+     "name": "ohne Porree",
+     "short": "OHNE PORREE",
+     "price": 0,
+     "mod": true
+    },
+    {
+     "nr": "0c",
+     "name": "nicht scharf",
+     "short": "NICHT SCHARF",
+     "price": 0,
+     "mod": true,
+     "alias": "oc"
+    },
+    {
+     "nr": "ic",
+     "name": "wenig scharf",
+     "short": "WENIG SCHARF",
+     "price": 0,
+     "mod": true
+    },
+    {
+     "nr": "opa",
+     "name": "ohne Paprika",
+     "short": "OHNE PAPRIKA",
+     "price": 0,
+     "mod": true
+    },
+    {
+     "nr": "opi",
+     "name": "ohne Pilze",
+     "short": "OHNE PILZE",
+     "price": 0,
+     "mod": true
+    },
+    {
+     "nr": "c",
+     "name": "scharf",
+     "short": "SCHARF",
+     "price": 0,
+     "mod": true
+    },
+    {
+     "nr": "oe",
+     "name": "ohne Ei",
+     "short": "OHNE EI",
+     "price": 0,
+     "mod": true
+    }
+   ]
   },
   {
    "id": "lieferkosten",

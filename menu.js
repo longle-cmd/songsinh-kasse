@@ -19,12 +19,12 @@ window.MENU = {
     },
     {
      "name": "Gebratene Nudeln",
-     "short": "statt Reis: GEBR. NUDELN",
+     "short": "201 statt Reis: GEBR. NUDELN",
      "price": 3
     },
     {
      "name": "Gebratener Reis",
-     "short": "statt Reis: GEBR. REIS",
+     "short": "202 statt Reis: GEBR. REIS",
      "price": 3
     }
    ],
@@ -2054,14 +2054,14 @@ window.MENU = {
     {
      "nr": "201",
      "name": "Gebratene Nudeln statt Reis",
-     "short": "STATT REIS: GEBR. NUDELN",
+     "short": "201 STATT REIS: GEBR. NUDELN",
      "price": 3.0,
      "attach": "Gebratene Nudeln"
     },
     {
      "nr": "202",
      "name": "Gebratener Reis statt Reis",
-     "short": "STATT REIS: GEBR. REIS",
+     "short": "202 STATT REIS: GEBR. REIS",
      "price": 3.0,
      "attach": "Gebratener Reis"
     },

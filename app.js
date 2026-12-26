@@ -964,17 +964,15 @@ async function renderCallLog(){
   const list = callRows = all.filter(c => c.time >= Date.now() - 864e5);   // Anrufe werden nach einem Tag gelöscht
   callCust = await custForNumbers([...new Set(list.map(c => c.number).filter(Boolean))]);
   callOrders = (await Store.history().catch(() => [])).filter(o => !o.storno);
-  const ans = list.filter(c => c.answered).length, miss = list.filter(c => c.done && !c.answered).length;
-  $('#callSum').textContent = `Anrufliste (${list.length} Anrufe${list.length ? ` · ${ans} angenommen · ${miss} verpasst` : ''})`;
+  $('#callSum').textContent = `Anrufliste (${list.length} Anrufe)`;
   if(callSel >= list.length) callSel = 0;
   $('#callList').innerHTML = list.length ? list.map((c, i) => {
     const d = new Date(c.time), ord = callOrd(c);
-    const st = c.line === 'Test' ? 'Test' : String(c.id || '').startsWith('n') && !c.done ? '📞 Anruf' : c.answered ? `✓ ${c.done ? mmss(c.dur || 0) : 'spricht'}` : c.done ? '✗ verpasst' : c.time > Date.now() - 120000 ? '📞 klingelt' : '';
     return `<tr data-ci="${i}" class="${i === callSel ? 'sel' : ''}${c.done && !c.answered && !ord ? ' missed' : ''}">
       <td>${c.time < dayStart(0) ? 'gestern ' : ''}${d.toLocaleTimeString('de-DE')}</td>
-      <td>${esc(c.line && c.line !== 'Test' ? c.line : '')}</td><td>${c.number ? esc(fmtNr(c.number)) : '<i>unterdrückt</i>'}</td>
-      <td>${esc(netz(c.number))}</td><td>${st}${ord ? ' · 🧾' : ''}</td></tr>`; }).join('')
-    : `<tr><td colspan="5" class="muted">Keine Anrufe in den letzten 24 Stunden.${
+      <td>${esc(c.line && c.line !== 'Test' ? c.line : '')}</td><td>${c.number ? esc(fmtNr(c.number)) : '<i>unterdrückt</i>'}${ord ? ' <span title="hat bestellt">🧾</span>' : ''}</td>
+      <td>${esc(netz(c.number))}</td></tr>`; }).join('')
+    : `<tr><td colspan="4" class="muted">Keine Anrufe in den letzten 24 Stunden.${
         Store.mode !== 'server' && !settings.callMonitor && !settings.callPush ? ' Die Anruferkennung ist aus: Einstellungen → 📞 Anrufe.' : ''}</td></tr>`;
   renderCallDetail();
 }
@@ -991,7 +989,6 @@ function renderCallDetail(){
         + row('Ort:', esc([k.zip, k.city].filter(Boolean).join(' '))) + row('Letzte Bestellung:', esc(k.last || '')) + row('Anzahl Bestellungen:', String(+k.orders || 0))
         + row('Interner Kommentar:', k.intern ? `<span class="intern">${esc(k.intern)}</span>` : '')
         : row('Kunde:', c.number ? 'Unbekannt – neuer Kunde' : '')}
-    ${row('Gespräch:', c.answered ? `angenommen${c.ext ? ' (Tel. ' + esc(c.ext) + ')' : ''}${c.done ? ', Dauer ' + mmss(c.dur || 0) : ''}` : c.done ? '<b class="red">verpasst – zurückrufen?</b>' : '')}
     ${ord ? row('Bestellt:', `<span class="ok">🧾 #${ord.no} um ${hhmm(new Date(ord.time))} · ${eur(oSum(ord))}</span>`) : ''}
     ${ks.length > 1 ? row('', `<span class="muted">+ ${ks.length - 1} weitere Kunden mit gleicher Rufnummer: ${ks.slice(1, 4).map(x => esc(x.name)).join(', ')}</span>`) : ''}
   </div>`;

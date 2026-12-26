@@ -51,7 +51,7 @@ window.MENU = {
     {
      "name": "nicht scharf",
      "code": "0c",
-     "short": "NICHT SCHARF"
+     "short": "KHÔNG CAY"
     },
     {
      "name": "wenig scharf",
@@ -61,7 +61,7 @@ window.MENU = {
     {
      "name": "scharf",
      "code": "c",
-     "short": "SCHARF"
+     "short": "CAY"
     },
     {
      "name": "ohne Geschmacksverstärker",
@@ -81,7 +81,7 @@ window.MENU = {
     {
      "name": "ohne Gemüse",
      "code": "og",
-     "short": "OHNE GEMÜSE"
+     "short": "KHÔNG RAU"
     },
     {
      "name": "ohne Porree",
@@ -2141,9 +2141,19 @@ window.MENU = {
     },
     {
      "nr": "403",
-     "name": "Huhn extra",
+     "name": "Hühnerfleisch extra",
      "price": 7.0,
-     "short": "HUHN EXTRA"
+     "short": "HÜHNERFLEISCH EXTRA",
+     "groups": [
+      {
+       "name": "Sorte",
+       "choices": [
+        { "name": "gebratenes Hühnerfleisch", "price": 0 },
+        { "name": "knuspriges Hühnerfleisch", "price": 0 },
+        { "name": "gebackene Hühnerbrust", "price": 0 }
+       ]
+      }
+     ]
     },
     {
      "nr": "500",
@@ -2178,7 +2188,7 @@ window.MENU = {
     {
      "nr": "og",
      "name": "ohne Gemüse",
-     "short": "OHNE GEMÜSE",
+     "short": "KHÔNG RAU",
      "price": 0,
      "mod": true
     },
@@ -2213,7 +2223,7 @@ window.MENU = {
     {
      "nr": "0c",
      "name": "nicht scharf",
-     "short": "NICHT SCHARF",
+     "short": "KHÔNG CAY",
      "price": 0,
      "mod": true,
      "alias": "oc"
@@ -2242,7 +2252,7 @@ window.MENU = {
     {
      "nr": "c",
      "name": "scharf",
-     "short": "SCHARF",
+     "short": "CAY",
      "price": 0,
      "mod": true
     },

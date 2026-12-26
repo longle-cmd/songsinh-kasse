@@ -66,7 +66,7 @@ window.MENU = {
     {
      "name": "ohne Geschmacksverstärker",
      "code": "om",
-     "short": "OHNE GESCHMACKSVERSTÄRKER"
+     "short": "KHÔNG MÌ CHÍNH"
     },
     {
      "name": "ohne Zwiebel",
@@ -2185,7 +2185,7 @@ window.MENU = {
     {
      "nr": "om",
      "name": "ohne Geschmacksverstärker",
-     "short": "OHNE GESCHMACKSVERSTÄRKER",
+     "short": "KHÔNG MÌ CHÍNH",
      "price": 0,
      "mod": true
     },

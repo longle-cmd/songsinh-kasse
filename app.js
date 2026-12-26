@@ -10,7 +10,7 @@ const LS = { get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch
 const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const defaults = { name:M.restaurant?.name||'Restaurant', addr1:M.restaurant?.addr1||'', addr2:M.restaurant?.addr2||'',
   phone:M.restaurant?.phone||'', taxId:'', footer:'Vielen Dank für Ihren Besuch!', paper:'80', kitchenSize:'normal',
-  kitchenCopyPerCategory:true, clearAfterPrint:true, nextNo:1, showLogo:true, logoWidth:'25', minOrder:'10',
+  kitchenCopyPerCategory:true, clearAfterPrint:true, nextNo:1, showLogo:true, logoWidth:'25', minOrder:'10', mapsQR:true,
   kitchenPrinter:IOS?'tpa':'epson', receiptPrinter:IOS?'tpa':'epson', epsonIp:'192.168.178.24', epsonCols:'42',
   callMonitor:false, fritzHost:'fritz.box' };
 const DEFAULT_LOGO = window.DEFAULT_LOGO || '';
@@ -328,9 +328,24 @@ function receiptHTML(o){
     <table><tr class="tot"><td>SUMME</td><td class="r">${eur(sum)}</td></tr></table>
     <div class="hr"></div>
     <table>${taxRows}</table>
+    ${qrHTML(o)}
     <div class="hr"></div>
     <div class="c">${esc(settings.footer)}</div>
   </div>`;
+}
+// Google-Maps-Link zur Lieferadresse (für den QR-Code auf der Rechnung)
+function mapsURL(o){
+  if(o.type !== 'lieferung' || !o.street) return '';
+  const dest = [o.street, [o.zip, o.city].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+  return 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(dest);
+}
+window.mapsURL = mapsURL;
+function qrHTML(o){
+  const url = settings.mapsQR !== false && mapsURL(o);
+  if(!url || typeof qrcode !== 'function') return '';
+  try { const q = qrcode(0, 'M'); q.addData(url); q.make();
+    return `<div class="hr"></div><div class="c qr">${q.createSvgTag(4, 0)}<div class="small">Navigation: QR-Code scannen</div></div>`;
+  } catch(e){ return ''; }
 }
 function kitchenHTML(o){
   const d = new Date(o.time);

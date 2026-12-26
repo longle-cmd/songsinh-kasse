@@ -19,6 +19,7 @@ class B {
   line(ch='-'){ return this.style().text(ch.repeat(this.cols)); }
   feed(n=1){ this.x.push(`<feed line="${n}"/>`); return this; }
   image(img){ if(img) this.x.push(`<text align="center"/><image width="${img.w}" height="${img.h}" color="color_1" mode="mono">${img.data}</image>`); return this; }
+  qr(data){ this.x.push(`<text align="center"/><symbol type="qrcode_model_2" level="level_m" width="5" height="0" size="0">${xesc(data)}</symbol><feed line="1"/>`); return this; }
   cut(){ this.x.push('<feed line="2"/><cut type="feed"/>'); return this; }
   xml(){ return '<epos-print xmlns="http://www.epson-pos.com/schemas/2011/03/epos-print">' + this.x.join('') + '</epos-print>'; }
 }
@@ -103,6 +104,8 @@ async function receipt(o, S, logoSrc){
   const byTax = {}; o.items.forEach(l => byTax[l.tax] = (byTax[l.tax]||0) + l.unit*l.qty);
   Object.keys(byTax).sort().forEach(r => { const br = byTax[r], n = br/(1+r/100);
     lr(b, `${r==19?'B':'A'} ${r}% MwSt`, `Netto ${money(n)}  MwSt ${money(br-n)}`); });
+  const maps = S.mapsQR !== false && window.mapsURL && window.mapsURL(o);
+  if(maps){ b.line(); b.qr(maps); b.style({ align:'center' }).text('Navigation: QR-Code scannen'); }
   b.line();
   b.style({ align:'center' }); wrap(S.footer, b.cols).forEach(l => b.text(l));
   return b.cut().xml();

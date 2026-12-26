@@ -223,6 +223,7 @@ button.link{border:none;background:none;padding:0;color:var(--accent);text-decor
 #print-area .ticket .opt{font-size:9.5pt;padding-left:3mm}
 #print-area .ticket .tot td{font-size:14pt;font-weight:700}
 #print-area .ticket .small{font-size:8.5pt}
+#print-area .ticket .qr svg{width:26mm;height:26mm;display:block;margin:1mm auto}
 #print-area .kitchen{font-size:12pt}
 #print-area .kitchen.large{font-size:16pt}
 #print-area .kitchen.xl{font-size:20pt}

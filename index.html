@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
 <title>Kasse</title>
-<link rel="stylesheet" href="style.css?v=1798296201">
+<link rel="stylesheet" href="style.css?v=1798296412">
 </head>
 <body>
 <div id="app">
@@ -73,6 +73,15 @@
     </div>
    </div>
   </aside>
+  <div id="numpad" class="numpad" aria-label="Ziffernblock">
+  <div class="np-wish" id="npWish"></div>
+  <div class="np-keys">
+    <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button><button data-k="M" class="l">M</button><button data-k="A" class="l">A</button><button data-k="bs" class="fn bs">⌫</button>
+    <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button><button data-k="S" class="l">S</button><button data-k="B" class="l">B</button>
+    <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button><button data-k="V" class="l">V</button><button data-k="D" class="l">D</button><button data-k="ok" class="ok">↵</button>
+    <button data-k="0" class="zero">0</button><button data-k="abc" class="fn abc">ABC</button>
+  </div>
+</div>
 </div>
 
 <!-- Optionen-Dialog -->
@@ -195,27 +204,18 @@
   </div>
   <div class="start-more"><button data-go="btnHistory">📋 Bestellungen heute</button><button data-go="btnSettings">⚙️ Einstellungen</button></div>
 </div>
-<div id="numpad" class="numpad" aria-label="Ziffernblock">
-  <div class="np-wish" id="npWish"></div>
-  <div class="np-keys">
-    <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button><button data-k="M" class="l">M</button><button data-k="A" class="l">A</button><button data-k="bs" class="fn bs">⌫</button>
-    <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button><button data-k="S" class="l">S</button><button data-k="B" class="l">B</button>
-    <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button><button data-k="V" class="l">V</button><button data-k="D" class="l">D</button><button data-k="ok" class="ok">↵</button>
-    <button data-k="0" class="zero">0</button><button data-k="abc" class="fn abc">ABC</button>
-  </div>
-</div>
 <button id="mobileBar" class="mobile-bar"><span id="mbCount">0 Artikel</span><b id="mbTotal">0,00 €</b><span id="mbLabel">Bestellung ›</span></button>
 <div id="print-area" aria-hidden="true"></div>
 <div id="toast"></div>
 <div id="calls" class="calls"></div>
 
-<script src="menu.js?v=1798296201"></script>
+<script src="menu.js?v=1798296412"></script>
 <datalist id="placeList"><option>Harsefeld</option><option>Ohrensen</option><option>Hollenbeck</option><option>Ahlerstedt</option><option>Bargstedt</option><option>Bliedersdorf</option><option>Griemshorst</option><option>Issendorf</option><option>Kakerbeck</option><option>Kammerbusch</option><option>Revenahe</option><option>Ruschwedel</option><option>Ahrensmoor</option><option>Ahrenswohlde</option><option>Bokel</option><option>Brest</option><option>Doosthof</option><option>Helmste</option><option>Klethen</option><option>Nottensdorf</option><option>Oersdorf</option><option>Ottendorf</option><option>Postmoor</option><option>Wangersen</option><option>Wiegersen</option></datalist>
-<script src="kunden.js?v=1798296201"></script>
-<script src="store.js?v=1798296201"></script>
-<script src="logo.js?v=1798296201"></script>
-<script src="qr.js?v=1798296201"></script>
-<script src="epson.js?v=1798296201"></script>
-<script src="app.js?v=1798296201"></script>
+<script src="kunden.js?v=1798296412"></script>
+<script src="store.js?v=1798296412"></script>
+<script src="logo.js?v=1798296412"></script>
+<script src="qr.js?v=1798296412"></script>
+<script src="epson.js?v=1798296412"></script>
+<script src="app.js?v=1798296412"></script>
 </body>
 </html>

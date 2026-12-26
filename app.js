@@ -72,15 +72,32 @@ function priceLabel(it){
 function renderDishes(){
   const q = $('#search').value.trim().toLowerCase();
   lunchState = lunchOpen();
-  const cats = visibleCats().filter(c => !activeCat || c.id === activeCat);
+  let cats = visibleCats().filter(c => !activeCat || c.id === activeCat);
+  // Nummer getippt → ganze Kategorie dieses Artikels als Liste, Treffer markiert (wie im bisherigen Kassensystem)
+  const k = nrKey(q); let sel = null;
+  if(k){ const vis = cats.flatMap(c => c.items);
+    sel = vis.find(it => nrKey(it.nr) === k) || vis.find(it => nrKey(it.nr).startsWith(k)) || null;
+    if(sel) cats = [sel._cat]; }
+  selMoved = false;
+  $('#dishes').classList.toggle('list', !!q);
+  document.body.classList.toggle('searching', !!q);
   let html = '';
   cats.forEach(c => {
-    const items = c.items.filter(it => !q || nrKey(it.nr)===nrKey(q) || (nrKey(q) && nrKey(it.nr).startsWith(nrKey(q))) || it.name.toLowerCase().includes(q));
+    const items = sel ? c.items : c.items.filter(it => !q || it.name.toLowerCase().includes(q));
     if(!items.length) return;
-    html += `<h3>${esc(c.name)}</h3>` + items.map(it => `<button class="dish" data-id="${allItems.indexOf(it)}">
+    html += `<h3>${esc(c.name)}</h3>` + items.map(it => `<button class="dish${it === sel ? ' sel' : ''}" data-id="${allItems.indexOf(it)}">
       ${it.nr?`<span class="nr">${esc(it.nr)}</span>`:''}<span class="nm">${esc(it.name)}</span>${it.spicy?`<span class="sp">🌶 ${esc(it.spicy)}</span>`:''}<span class="pr">${priceLabel(it)}</span></button>`).join('');
   });
   $('#dishes').innerHTML = html || '<p class="muted">Nichts gefunden.</p>';
+  const s = $('#dishes .dish.sel'); if(s) s.scrollIntoView({ block: padOn() ? 'start' : 'nearest' }); else $('#dishes').scrollTop = 0;
+}
+let selMoved = false;
+function moveSel(d){
+  const list = [...document.querySelectorAll('#dishes .dish')]; if(!list.length) return;
+  let i = list.findIndex(b => b.classList.contains('sel'));
+  list.forEach(b => b.classList.remove('sel'));
+  i = i < 0 ? (d > 0 ? 0 : list.length - 1) : Math.max(0, Math.min(list.length - 1, i + d));
+  list[i].classList.add('sel'); list[i].scrollIntoView({ block: padOn() ? 'start' : 'nearest' }); selMoved = true;
 }
 $('#search').addEventListener('input', () => { activeCat = null; renderCategories(); renderDishes(); });
 
@@ -112,6 +129,7 @@ setCats(localStorage.getItem('catsPC') === '1');
 $('#search').addEventListener('focus', () => { if(padOn()) $('#search').blur(); });
 if(MOBILE.matches) setPad(localStorage.getItem('numpad') !== '0');
 $('#search').addEventListener('keydown', e => {
+  if(e.key === 'ArrowDown' || e.key === 'ArrowUp'){ e.preventDefault(); moveSel(e.key === 'ArrowDown' ? 1 : -1); return; }
   if(e.key !== 'Enter') return;
   e.preventDefault();
   const q = e.target.value.trim().toLowerCase();
@@ -119,8 +137,9 @@ $('#search').addEventListener('keydown', e => {
   // Nummer einer Sorte/Größe (z. B. 401 = Ente mittel) → Gericht mit dieser Auswahl öffnen
   let preset = null;
   if(k) for(const it of allItems){ groupsOf(it).forEach((g, gi) => g.choices.forEach((c, ci) => { if(!preset && c.nr && nrKey(c.nr) === k) preset = { it, gi, ci }; })); if(preset) break; }
-  const hit = (k && allItems.find(it => nrKey(it.nr) === k || (it.alias && nrKey(it.alias) === k))) || (preset && preset.it)
-            || (document.querySelectorAll('.dish').length===1 && allItems[+$('.dish').dataset.id]);
+  const selB = $('#dishes .dish.sel'), selIt = selB && allItems[+selB.dataset.id];
+  const hit = (selMoved && selIt) || (k && allItems.find(it => nrKey(it.nr) === k || (it.alias && nrKey(it.alias) === k))) || (preset && preset.it)
+            || selIt || (document.querySelectorAll('.dish').length===1 && allItems[+$('.dish').dataset.id]);
   if(!hit) return;
   if(hit._cat && hit._cat.id === LUNCH_CAT && !lunchOpen()){ toast(isHoliday() ? 'Heute Feiertag – kein Mittagsmenü' : 'Mittagsmenü nur Di–Fr 11–15 Uhr, Sa 12–15 Uhr'); return; }
   e.target.value=''; renderDishes();

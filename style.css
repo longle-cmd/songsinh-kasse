@@ -313,3 +313,17 @@ button.link{border:none;background:none;padding:0;color:var(--accent);text-decor
 @media (min-width:701px) and (max-width:1000px){ body.cats-off #app{grid-template-areas:"top top" "dish order";grid-template-rows:auto 1fr} }
 @media (min-width:701px){ body.cats-off .categories{display:none} }
 @media (max-width:700px){ .cats-toggle{display:none} }
+
+/* ---------- Suche: Kategorie als Liste, Treffer markiert ---------- */
+.dishes.list{display:block;padding:.5rem .8rem 1rem}
+.dishes.list h3{margin:.2rem 0 .4rem}
+.dishes.list .dish{display:grid;grid-template-columns:3.6rem 1fr auto;align-items:center;gap:.6rem;width:100%;min-height:0;height:auto;
+  padding:.45rem .7rem;margin:0;border:none;border-bottom:1px solid var(--line);border-radius:0;background:var(--panel);text-align:left}
+.dishes.list .dish .nr{font-size:1rem}
+.dishes.list .dish .sp{grid-column:2}
+.dishes.list .dish .pr{grid-column:3;grid-row:1}
+.dishes.list .dish.sel{background:var(--accent);color:#fff}
+.dishes.list .dish.sel .nr,.dishes.list .dish.sel .sp,.dishes.list .dish.sel .pr{color:#fff}
+@media (max-width:700px){ .dishes.list{padding:0 0 6rem} body.pad-on .dishes.list{padding-bottom:22rem} }
+.dishes.list .dish{scroll-margin-top:3rem}
+@media (max-width:700px){ body.searching .categories{display:none} }

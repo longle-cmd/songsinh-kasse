@@ -652,3 +652,11 @@ dialog .dlg-x:hover{background:var(--line)}
 .set-tabs button{padding:.5rem .4rem;font-size:.92rem}
 /* Kunden, Anrufliste, Einstellungen mit Emoji auch am PC */
 @media (min-width:701px){ .topbar .emo .ico{display:inline;margin-right:.3rem} }
+/* Feinschliff */
+.np-in{min-height:1.2em}
+.when-row{flex-wrap:nowrap}
+.when-row button{min-width:0;flex:1 1 0;padding:0 .3rem}
+.when-row #whenShow:empty{display:none}
+@media (min-width:701px){ .new-btn .ico{display:inline;margin-right:.3rem} }
+@media (max-width:700px){ #btnCust{display:inline-flex} }
+.when-row button[data-m="0"]{flex:0 0 auto;padding:0 .5rem}

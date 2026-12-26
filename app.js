@@ -102,7 +102,7 @@ function renderDishes(){
   // Anzeige über dem Ziffernblock: was getippt wurde + Treffer
   const raw = $('#search').value.trim();
   if(padField()) updPadDisplay();
-  else { $('#npIn').textContent = raw || '–';
+  else { $('#npIn').textContent = raw || '';
   $('#npIn').classList.toggle('empty', !raw);
   const sqn = splitQty(raw).n, pre = sqn ? `<b>${sqn}×</b> ` : '';
   $('#npHit').innerHTML = !raw ? 'Nummer eintippen' : sqn && !q ? `${sqn}× – jetzt Nummer eintippen` : sel ? `${pre}<b>${esc(sel.name)}</b> · ${priceLabel(sel)}`
@@ -149,7 +149,7 @@ function padField(){ return padTarget && !padTarget.closest('.hidden') && padTar
 function updPadDisplay(){
   const f = padField(); if(!f){ renderDishes(); return; }
   const v = f.value.trim(), lbl = PAD_FIELDS[Object.keys(PAD_FIELDS).find(x => f.matches(x))];
-  $('#npIn').textContent = v || '–'; $('#npIn').classList.toggle('empty', !v);
+  $('#npIn').textContent = v || ''; $('#npIn').classList.toggle('empty', !v);
   $('#npHit').innerHTML = f.id === 'custSearch'
     ? (!v ? 'Kunde: Telefon oder Kd-Nr. eintippen' : sugList.length ? `<b>${esc(sugList[0].name)}</b> · ↵ übernehmen` : '↵ = neuer Kunde')
     : `${esc(lbl)} · ↵ weiter`;

@@ -26,7 +26,8 @@ const today = () => { const d = new Date(); return new Date(d - d.getTimezoneOff
 const allItems = [];
 // Artikelnummer vergleichen ohne Punkt/Leerzeichen: „s7“ = „S.7“, „d2“ = „D.2“
 const nrKey = v => String(v||'').toLowerCase().replace(/[\s.]/g, '');
-M.categories.forEach(cat => cat.items.forEach(it => { it._cat = cat; allItems.push(it); }));
+M.categories.forEach(cat => cat.items.forEach(it => { it._cat = cat; allItems.push(it);
+  if(it.nr && !it.mod) it.nr = String(it.nr).toUpperCase(); }));   // Artikelnummern einheitlich groß: 60A, S.1A
 const groupsOf = it => (it.groups || []).map(g => typeof g === 'string' ? Object.assign({id:g}, M.groups[g]) : g).filter(g => g && g.choices);
 
 // ---------- Mittagsmenü nur zu Mittagszeiten (Di–Fr 11–15, Sa 12–15, nicht an Feiertagen) ----------

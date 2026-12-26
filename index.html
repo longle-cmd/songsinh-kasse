@@ -26,6 +26,7 @@
   <main id="dishes" class="dishes"></main>
 
   <aside class="order"><button id="orderBack" class="order-back">‹ Gerichte</button>
+   <div class="order-scroll">
     <div class="order-head">
       <div class="seg" id="orderType">
         <button data-type="tisch" class="on">Tisch</button>
@@ -35,8 +36,8 @@
       <input id="tableNo" placeholder="Tisch-Nr." inputmode="numeric">
       <div id="custBox" class="cust-box hidden">
         <div class="row">
-          <input id="custPhone" placeholder="Telefon oder Kd-Nr. (sucht Kunden)" inputmode="tel" autocomplete="off">
-          <input id="custName" placeholder="Name oder Kd-Nr. (sucht Kunden)" autocomplete="off">
+          <input id="custPhone" placeholder="Telefon / Kd-Nr." inputmode="tel" autocomplete="off">
+          <input id="custName" placeholder="Name / Kd-Nr." autocomplete="off">
         </div>
         <div id="custSug" class="sug hidden"></div>
         <div id="delivBox" class="hidden">
@@ -49,15 +50,18 @@
     </div>
     <ul id="cart" class="cart"></ul>
     <textarea id="orderNote" placeholder="Notiz zur Bestellung (z. B. Abholzeit 18:30)"></textarea>
+   </div>
+   <div class="order-foot">
     <div class="totals">
       <div class="sum"><span>Summe</span><strong id="total">0,00 €</strong></div>
     </div>
     <div class="actions">
-      <button id="btnClear" class="ghost">Leeren</button>
-      <button id="btnKitchen">Küchenzettel</button>
-      <button id="btnReceipt">Rechnung</button>
-      <button id="btnBoth" class="primary">Küche + Rechnung</button>
+      <button id="btnBoth" class="primary">🖨 Küche + Rechnung drucken</button>
+      <button id="btnKitchen">Nur Küchenzettel</button>
+      <button id="btnReceipt">Nur Rechnung</button>
+      <button id="btnClear" class="ghost danger">🗑 Bestellung löschen</button>
     </div>
+   </div>
   </aside>
 </div>
 

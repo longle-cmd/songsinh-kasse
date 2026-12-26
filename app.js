@@ -245,7 +245,7 @@ function pickCustomer(c){
 $('#custInfo').addEventListener('click', e => { if(e.target.id !== 'custClear') return;
   Object.assign(order, { custNo:'', custInfo:null, customer:'', phone:'', street:'', street2:'', zip:'', city:'', dnote:'' }); save(); renderHead(); });
 
-$('#btnClear').onclick = () => { if(order.items.length && !confirm('Bestellung wirklich leeren?')) return; resetOrder(); };
+$('#btnClear').onclick = () => { if(order.items.length && !confirm('Bestellung wirklich löschen?')) return; resetOrder(); };
 function resetOrder(){ order = Object.assign({ type:order.type }, JSON.parse(JSON.stringify(EMPTY))); save(); renderHead(); renderCart(); }
 function save(){ LS.set('order', order); }
 // Kundenzeilen für die Bons (ohne interne Notiz)

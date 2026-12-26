@@ -600,3 +600,37 @@ dialog#callDialog[open]{display:flex;flex-direction:column}
 dialog#callDialog{padding:0}
 #callDialog form{max-height:none;overflow:hidden}
 @media (max-width:700px){ dialog#callDialog{height:92dvh} }
+/* ---------- Erweiterte Kundensuche ---------- */
+dialog#custDialog{width:min(1000px,97vw);max-width:97vw;height:min(94vh,1000px);max-height:94vh;padding:0}
+dialog#custDialog[open]{display:flex;flex-direction:column}
+#custDialog form{flex:1 1 auto;min-height:0;max-height:none;overflow:hidden;display:flex;flex-direction:column;gap:.4rem;padding:.9rem 1rem}
+#custDialog h2{margin:0}
+.cs-fields{display:grid;grid-template-columns:2fr 1fr 1fr;gap:.4rem}
+.cs-fields .cs-all{grid-column:1 / -1;font-size:1.05rem}
+#custDialog .ctab-wrap{flex:1 1 auto;max-height:none;min-height:8rem}
+#custDialog .ctab td{padding:.32rem .55rem;max-width:16rem;overflow:hidden;text-overflow:ellipsis}
+#custDialog th[data-s]{cursor:pointer;user-select:none}
+#custDialog .cdetail{flex:none;min-height:0;margin:.3rem 0 0}
+#custDialog .cdetail .cd-g{gap:.1rem .8rem}
+@media (max-width:700px){
+  dialog#custDialog{height:94dvh}
+  .cs-fields{grid-template-columns:1fr 1fr}
+  .cstab th:nth-child(3),.cstab td:nth-child(3),.cstab th:nth-child(7),.cstab td:nth-child(7),.cstab th:nth-child(1),.cstab td:nth-child(1){display:none}
+}
+.cs-fields{grid-template-columns:1fr}
+.cs-more summary{cursor:pointer;color:var(--muted);font-size:.9rem}
+.cs-more-f{display:grid;grid-template-columns:repeat(5,1fr);gap:.4rem;margin-top:.4rem}
+@media (max-width:700px){ .cs-more-f{grid-template-columns:1fr 1fr} .cstab th:nth-child(6),.cstab td:nth-child(6){display:none} }
+@media (max-width:1100px){ .cstab th:nth-child(6),.cstab td:nth-child(6){display:none} }
+/* iPhone: Anrufliste/Kundensuche über die ganze Breite, nur wichtige Spalten */
+@media (max-width:700px){
+  #btnCust{display:none}
+  dialog#callDialog,dialog#custDialog{width:100%;max-width:none;margin:auto 0 0;height:92dvh}
+  #callDialog form,#custDialog form{padding:.8rem .8rem max(.8rem, env(safe-area-inset-bottom))}
+  .ctab th:nth-child(2),.ctab td:nth-child(2),.ctab th:nth-child(4),.ctab td:nth-child(4){display:none}
+  .cstab th:nth-child(2),.cstab td:nth-child(2),.cstab th:nth-child(4),.cstab td:nth-child(4){display:table-cell}
+  .ctab td{white-space:normal}
+  .cl-actions{display:grid;grid-template-columns:1fr 1fr;gap:.4rem}
+  .cl-actions #callClear{grid-column:1 / -1;margin:0;order:9}
+  .cl-actions #callLief,.cl-actions #csLief{grid-column:1 / -1;order:-1}
+}

@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
 <title>Kasse</title>
-<link rel="stylesheet" href="style.css?v=1798302731">
+<link rel="stylesheet" href="style.css?v=1798303025">
 </head>
 <body>
 <div id="app">
@@ -19,7 +19,7 @@
     <button id="typeChip" class="type-chip"></button>
     <input id="search" type="search" placeholder="Nr. oder Name suchen …" autocomplete="off">
     <button id="btnNew" class="new-btn" title="Neue Bestellung"><span class="ico">＋</span><span class="lbl">Neue Bestellung</span></button>
-    <button id="btnCats" class="ghost cats-toggle" title="Kategorien ein-/ausblenden"><span class="ico">☰</span><span class="lbl">Kategorien</span></button>
+    <button id="btnCust" class="ghost" title="Erweiterte Kundensuche"><span class="ico">👥</span><span class="lbl">Kunden</span></button>
     <button id="btnPad" class="ghost pad-toggle" title="Ziffernblock ein/aus"><span class="ico">🔢</span><span class="lbl">Ziffernblock</span></button>
     <button id="btnHistory" class="ghost" title="Bestellungen heute"><span class="ico">📋</span><span class="lbl">Bestellungen heute</span></button>
     <button id="btnCalls" class="ghost" title="Anrufliste"><span class="ico">📞</span><span class="lbl">Anrufliste</span><b id="callBadge" class="badge hidden"></b></button>
@@ -222,12 +222,33 @@
     <button data-start="lieferung"><span>🛵</span><b>Lieferung</b></button>
     <button data-start="tisch"><span>🍽</span><b>Tisch</b></button>
   </div>
-  <div class="start-more"><button data-go="btnHistory">📋 Bestellungen heute</button><button data-go="btnCalls">📞 Anrufliste</button><button data-go="btnSettings">⚙️ Einstellungen</button></div>
+  <div class="start-more"><button data-go="btnHistory">📋 Bestellungen heute</button><button data-go="btnCalls">📞 Anrufliste</button><button data-go="btnCust">👥 Kunden</button><button data-go="btnSettings">⚙️ Einstellungen</button></div>
 </div>
 <button id="mobileBar" class="mobile-bar"><span id="mbCount">0 Artikel</span><b id="mbTotal">0,00 €</b><span id="mbLabel">Bestellung ›</span></button>
 <div id="print-area" aria-hidden="true"></div>
 <div id="toast"></div>
 <div id="calls" class="calls"></div>
+<dialog id="custDialog">
+  <form method="dialog">
+    <h2>👥 Kundensuche</h2>
+    <div class="cs-fields">
+      <input data-f="all" class="cs-all" placeholder="🔍 Kunden-Nr., Name, Straße, Ort, Telefon" autocomplete="off">
+      <details class="cs-more"><summary>Mehr Filter</summary><div class="cs-more-f">
+      <input data-f="name" placeholder="Name" autocomplete="off"><input data-f="street" placeholder="Straße" autocomplete="off">
+      <input data-f="city" placeholder="Ort / PLZ" autocomplete="off"><input data-f="phone" placeholder="Telefon" inputmode="tel" autocomplete="off">
+      <input data-f="no" placeholder="Kd-Nr." inputmode="numeric" autocomplete="off">
+      </div></details>
+    </div>
+    <div id="csSum" class="muted"></div>
+    <div class="ctab-wrap"><table class="ctab cstab"><thead><tr><th data-s="no">Kd-Nr.</th><th data-s="name">Name</th><th data-s="street">Straße</th><th data-s="city">Ort</th><th data-s="phone">Telefon</th><th data-s="email">E-Mail</th><th data-s="orders">Best.</th><th data-s="last">Zuletzt</th></tr></thead><tbody id="csList"></tbody></table></div>
+    <div id="csDetail" class="cdetail"></div>
+    <div class="dlg-actions cl-actions">
+      <button value="close" class="ghost">Abbruch [Esc]</button>
+      <button type="button" id="csAbh">Abholung</button>
+      <button type="button" id="csLief" class="primary">Lieferung [Enter]</button>
+    </div>
+  </form>
+</dialog>
 <dialog id="callDialog">
   <form method="dialog">
     <h2>📞 Anrufliste</h2>
@@ -244,13 +265,13 @@
   </form>
 </dialog>
 
-<script src="menu.js?v=1798302731"></script>
+<script src="menu.js?v=1798303025"></script>
 <datalist id="placeList"><option>Harsefeld</option><option>Ohrensen</option><option>Hollenbeck</option><option>Ahlerstedt</option><option>Bargstedt</option><option>Bliedersdorf</option><option>Griemshorst</option><option>Issendorf</option><option>Kakerbeck</option><option>Kammerbusch</option><option>Revenahe</option><option>Ruschwedel</option><option>Ahrensmoor</option><option>Ahrenswohlde</option><option>Bokel</option><option>Brest</option><option>Doosthof</option><option>Helmste</option><option>Klethen</option><option>Nottensdorf</option><option>Oersdorf</option><option>Ottendorf</option><option>Postmoor</option><option>Wangersen</option><option>Wiegersen</option></datalist>
-<script src="kunden.js?v=1798302731"></script>
-<script src="store.js?v=1798302731"></script>
-<script src="logo.js?v=1798302731"></script>
-<script src="qr.js?v=1798302731"></script>
-<script src="epson.js?v=1798302731"></script>
-<script src="app.js?v=1798302731"></script>
+<script src="kunden.js?v=1798303025"></script>
+<script src="store.js?v=1798303025"></script>
+<script src="logo.js?v=1798303025"></script>
+<script src="qr.js?v=1798303025"></script>
+<script src="epson.js?v=1798303025"></script>
+<script src="app.js?v=1798303025"></script>
 </body>
 </html>

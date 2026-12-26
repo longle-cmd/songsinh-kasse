@@ -169,9 +169,8 @@ $('#numpad .np-keys').addEventListener('click', e => {
 });
 $('#btnPad').addEventListener('click', () => setPad(!padOn()));
 // Kategorien links am PC: standardmäßig aus, per ☰ einblenden
-const setCats = on => { document.body.classList.toggle('cats-off', !on); localStorage.setItem('catsPC', on ? '1' : '0'); $('#btnCats').classList.toggle('on', on); };
-$('#btnCats').addEventListener('click', () => setCats(document.body.classList.contains('cats-off')));
-setCats(localStorage.getItem('catsPC') === '1');
+// Kategorien-Spalte am PC nicht mehr nötig (Suche/Ziffernblock) → immer aus
+document.body.classList.add('cats-off');
 $('#search').addEventListener('focus', () => { if(padOn() && MOBILE.matches) $('#search').blur(); });
 // iPhone: Ziffernblock immer zuerst. PC/Surface: gemerkte Wahl, bei Touchscreen standardmäßig an
 const TOUCH = navigator.maxTouchPoints > 0 || matchMedia('(pointer:coarse)').matches;
@@ -877,6 +876,14 @@ async function helperCall(c){
 }
 // iPhone & Co.: Anrufe vom Kassen-PC über ntfy.sh empfangen (nur Nummer + Uhrzeit)
 const NTFY = 'https://ntfy.sh';
+// iPhone: Anrufe der letzten Stunden aus dem Zwischenspeicher von ntfy.sh holen (auch die, als die Kasse zu war)
+async function ntfyLog(){
+  try { const t = await fetch(`${NTFY}/${encodeURIComponent(settings.ntfyTopic)}/json?poll=1&since=24h`).then(r => r.text());
+    return t.split('\n').filter(Boolean).map(l => { try { return JSON.parse(l); } catch { return null; } })
+      .filter(m => m && m.event === 'message' && /Anruf: /.test(m.message || ''))
+      .map(m => { const n = /Anruf: (.*)/.exec(m.message)[1].trim(); return { id:'n' + m.id, time:m.time * 1000, number: /\d/.test(n) ? n : '', line:'' }; });
+  } catch { return []; }
+}
 let pushES = null;
 function connectPush(){
   if(pushES){ pushES.close(); pushES = null; }
@@ -917,7 +924,8 @@ function logCallLocal(c){
 async function loadCallLog(){
   try { localStorage.setItem('callLog', JSON.stringify(callLogLS().filter(x => x.time > Date.now() - 864e5))); } catch {}
   const remote = Store.mode === 'server' ? ((await Store.callStatus().catch(() => null)) || {}).calls || []
-    : settings.callMonitor ? ((await fetch(HELPER + '/log').then(r => r.json()).catch(() => null)) || {}).calls || [] : [];
+    : settings.callMonitor ? ((await fetch(HELPER + '/log').then(r => r.json()).catch(() => null)) || {}).calls || []
+    : settings.callPush && settings.ntfyTopic ? await ntfyLog() : [];
   const m = new Map();
   [...callLogLS(), ...remote].forEach(c => m.set(callKey(c), Object.assign(m.get(callKey(c)) || {}, c)));
   return [...m.values()].sort((a, b) => b.time - a.time);
@@ -961,13 +969,13 @@ async function renderCallLog(){
   if(callSel >= list.length) callSel = 0;
   $('#callList').innerHTML = list.length ? list.map((c, i) => {
     const d = new Date(c.time), ord = callOrd(c);
-    const st = c.line === 'Test' ? 'Test' : c.answered ? `✓ ${c.done ? mmss(c.dur || 0) : 'spricht'}` : c.done ? '✗ verpasst' : c.time > Date.now() - 120000 ? '📞 klingelt' : '';
+    const st = c.line === 'Test' ? 'Test' : String(c.id || '').startsWith('n') && !c.done ? '📞 Anruf' : c.answered ? `✓ ${c.done ? mmss(c.dur || 0) : 'spricht'}` : c.done ? '✗ verpasst' : c.time > Date.now() - 120000 ? '📞 klingelt' : '';
     return `<tr data-ci="${i}" class="${i === callSel ? 'sel' : ''}${c.done && !c.answered && !ord ? ' missed' : ''}">
       <td>${c.time < dayStart(0) ? 'gestern ' : ''}${d.toLocaleTimeString('de-DE')}</td>
       <td>${esc(c.line && c.line !== 'Test' ? c.line : '')}</td><td>${c.number ? esc(fmtNr(c.number)) : '<i>unterdrückt</i>'}</td>
       <td>${esc(netz(c.number))}</td><td>${st}${ord ? ' · 🧾' : ''}</td></tr>`; }).join('')
     : `<tr><td colspan="5" class="muted">Keine Anrufe in den letzten 24 Stunden.${
-        Store.mode !== 'server' && !settings.callMonitor ? ' Die Anruferkennung ist aus: Einstellungen → 📞 Anrufe.' : ''}</td></tr>`;
+        Store.mode !== 'server' && !settings.callMonitor && !settings.callPush ? ' Die Anruferkennung ist aus: Einstellungen → 📞 Anrufe.' : ''}</td></tr>`;
   renderCallDetail();
 }
 function renderCallDetail(){
@@ -1024,6 +1032,73 @@ $('#callClear').onclick = async () => {
   if(Store.mode === 'server') await Store.callClear().catch(() => {}); else await fetch(HELPER + '/clear', { method:'POST' }).catch(() => {});
   callSel = 0; renderCallLog();
 };
+
+// ---------- Erweiterte Kundensuche ----------
+let csRows = [], csSel = 0, csSort = { k:'no', dir:1 }, csTimer = null;
+const csDate = s => { const m = /(\d{1,2})\.(\d{1,2})\.(\d{2,4})/.exec(s || ''); return m ? new Date(+(m[3].length === 2 ? '20' + m[3] : m[3]), m[2] - 1, +m[1]).getTime() : 0; };
+const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ß/g, 'ss').replace(/str(\.|asse)\b/g, 'str');
+async function csSearch(){
+  const f = {}; document.querySelectorAll('#custDialog [data-f]').forEach(i => { if(i.value.trim()) f[i.dataset.f] = i.value.trim(); });
+  let base;   // ohne Suchbegriff: alle Kunden (wie bei WinOrder)
+  if(window.Kunden && Store.mode !== 'server') base = Kunden.all();
+  else base = (await Store.kSearch(f.phone || f.no || f.name || f.street || f.city || f.all || '').catch(() => [])) || [];
+  const words = f.all ? norm(f.all).split(/\s+/).filter(Boolean) : [];
+  const hit = k => {
+    if(f.name && !norm(k.name).includes(norm(f.name))) return false;
+    if(f.street && !norm([k.street, k.street2].join(' ')).includes(norm(f.street))) return false;
+    if(f.city && !norm([k.zip, k.city].join(' ')).includes(norm(f.city))) return false;
+    if(f.phone && !dig(k.phone).includes(dig(f.phone))) return false;
+    if(f.no && !String(k.no || '').startsWith(f.no)) return false;
+    if(words.length){ const t = norm([k.name, k.street, k.street2, k.zip, k.city, k.no, k.email].join(' ')) + ' ' + dig(k.phone);
+      if(!words.every(w => t.includes(w) || (/\d{3,}/.test(w) && dig(k.phone).includes(dig(w))))) return false; }
+    return true;
+  };
+  const list = base.filter(hit);
+  const key = { orders: k => +k.orders || 0, last: k => csDate(k.last), no: k => +k.no || 0 }[csSort.k] || (k => norm(k[csSort.k]));
+  list.sort((a, b) => { const x = key(a), y = key(b); return (x > y ? 1 : x < y ? -1 : 0) * csSort.dir; });
+  csRows = list; csSel = 0;
+  $('#csSum').textContent = `${list.length.toLocaleString('de-DE')} Kunden${list.length > 1000 ? ' – die ersten 1.000 werden angezeigt, zum Eingrenzen tippen' : ''}`;
+  csRender();
+}
+function csRender(){
+  $('#csList').innerHTML = csRows.slice(0, 1000).map((k, i) => `<tr data-i="${i}" class="${i === csSel ? 'sel' : ''}">
+    <td>${esc(k.no || '')}</td><td><b>${esc(k.name || '')}</b></td><td>${esc([k.street, k.street2].filter(Boolean).join(', '))}</td>
+    <td>${esc([k.zip, k.city].filter(Boolean).join(' '))}</td><td>${esc(fmtNr(k.phone) || k.phone || '')}</td><td>${esc(k.email || '')}</td><td>${+k.orders || 0}</td><td>${esc(k.last || '')}</td></tr>`).join('');
+  document.querySelectorAll('#custDialog th[data-s]').forEach(th => th.textContent = th.textContent.replace(/ [▴▾]$/, '') + (th.dataset.s === csSort.k ? (csSort.dir < 0 ? ' ▾' : ' ▴') : ''));
+  csDetail();
+}
+function csDetail(){
+  const k = csRows[csSel], el = $('#csDetail');
+  $('#csList').querySelectorAll('tr').forEach(tr => tr.classList.toggle('sel', +tr.dataset.i === csSel));
+  $('#csAbh').disabled = $('#csLief').disabled = !k;
+  if(!k){ el.innerHTML = ''; return; }
+  const row = (l, v) => v ? `<div class="cd-l">${l}</div><div>${v}</div>` : '';
+  el.innerHTML = `<div class="cd-h">Details:</div><div class="cd-g">
+    ${row('Kunden-Nr.:', esc(k.no || '–'))}${row('Name:', `<b>${esc(k.name)}</b>`)}${row('Adresse:', esc([k.street, k.street2].filter(Boolean).join(', ')))}
+    ${row('Ort:', esc([k.zip, k.city].filter(Boolean).join(' ')))}${row('Telefon:', k.phone ? `<a href="tel:${esc(k.phone)}">${esc(k.phone)}</a>` : '')}${row('E-Mail:', esc(k.email || ''))}
+    ${row('Bestellungen:', `${+k.orders || 0}${+k.sum ? ' · ' + eur(+k.sum) : ''}${k.first ? ' · Kunde seit ' + esc(k.first) : ''}`)}
+    ${row('Letzte Bestellung:', esc(k.last || ''))}${row('Lieferhinweis:', esc(k.note || ''))}
+    ${row('Interner Kommentar:', k.intern ? `<span class="intern">${esc(k.intern)}</span>` : '')}</div>`;
+}
+function csTake(type){
+  const k = csRows[csSel]; if(!k) return;
+  if(order.items.length && (order.custNo || order.phone) && !confirm('Die offene Bestellung gehört zu einem anderen Kunden. Trotzdem übernehmen?')) return;
+  $('#custDialog').close(); order.type = type; pickCustomer(k);
+}
+$('#btnCust').onclick = async () => { document.querySelectorAll('#custDialog [data-f]').forEach(i => i.value = ''); csSort = { k:'no', dir:1 };
+  $('#custDialog').showModal(); $('#custDialog .cs-all').focus(); await csSearch(); };
+$('#custDialog').addEventListener('input', e => { if(!e.target.dataset.f) return; clearTimeout(csTimer); csTimer = setTimeout(csSearch, 150); });
+$('#custDialog thead').addEventListener('click', e => { const th = e.target.closest('[data-s]'); if(!th) return;
+  csSort = { k: th.dataset.s, dir: csSort.k === th.dataset.s ? -csSort.dir : (['orders', 'last'].includes(th.dataset.s) ? -1 : 1) }; csSearch(); });
+$('#csList').addEventListener('click', e => { const tr = e.target.closest('tr[data-i]'); if(!tr) return; csSel = +tr.dataset.i; csDetail(); });
+$('#csList').addEventListener('dblclick', e => { if(e.target.closest('tr[data-i]')) csTake('lieferung'); });
+$('#csAbh').onclick = () => csTake('abholung');
+$('#csLief').onclick = () => csTake('lieferung');
+$('#custDialog').addEventListener('keydown', e => {
+  if(e.key === 'ArrowDown' || e.key === 'ArrowUp'){ e.preventDefault(); csSel = Math.max(0, Math.min(Math.min(csRows.length, 1000) - 1, csSel + (e.key === 'ArrowDown' ? 1 : -1)));
+    csDetail(); $('#csList tr.sel')?.scrollIntoView({ block:'nearest' }); }
+  if(e.key === 'Enter' && !e.target.closest('button, summary')){ e.preventDefault(); clearTimeout(csTimer); if(csRows.length) csTake('lieferung'); else csSearch(); }
+});
 
 // ---------- Einstellungen ----------
 let shownNextNo = null;

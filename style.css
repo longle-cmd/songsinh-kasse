@@ -399,3 +399,5 @@ button.link{border:none;background:none;padding:0;color:var(--accent);text-decor
   #optForm #optOk{width:100%;height:3.2rem;font-size:1.1rem}
 }
 @media (max-width:700px){ .qty-row{justify-content:space-between} }
+/* Kein Restaurantname oben links (mehr Platz für die Suche) */
+.topbar .brand{display:none}

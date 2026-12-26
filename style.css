@@ -182,6 +182,7 @@ button.link{border:none;background:none;padding:0;color:var(--accent);text-decor
   .mobile-bar.empty #mbCount,.mobile-bar.empty #mbTotal{display:none}
   .grp.single .choices{grid-template-columns:repeat(3,1fr);gap:.35rem}
   .grp.single.row .choices{grid-template-columns:repeat(var(--n,3),1fr)}
+
   .choice.tile b{font-size:.92rem}
   .choice.tile span{min-height:3.6rem;padding:.45rem .25rem;font-size:.95rem}
   .mobile-bar.empty #mbLabel{flex:1;text-align:center}
@@ -208,6 +209,11 @@ button.link{border:none;background:none;padding:0;color:var(--accent);text-decor
 .grp.single.row .choices:has(> :nth-child(2):last-child){--n:2}
 .grp.single.row .choice.tile span{min-height:3.6rem}
 .choice.tile input:checked + span em{opacity:1;font-weight:600}
+.grp.wishes .choices{display:grid;grid-template-columns:repeat(auto-fill,minmax(8.5rem,1fr));gap:.35rem}
+.choice.tile.wish span{min-height:2.7rem;padding:.3rem .35rem;position:relative}
+.choice.tile.wish b{font-weight:500;font-size:.88rem}
+.choice.tile.wish small{opacity:.6}
+.choice.tile.wish input:checked + span::before{content:"✓";position:absolute;top:.2rem;left:.4rem;font-weight:700}
 .min-hint{color:var(--accent);font-size:.85rem;font-weight:600}
 .min-hint:empty{display:none}
 /* ---------- Bondruck (Star TSP100III, 80 mm Papier = 72 mm Druckbreite) ---------- */
@@ -247,3 +253,13 @@ button.link{border:none;background:none;padding:0;color:var(--accent);text-decor
   #print-area{display:block!important;position:static!important}
 }
 .dish .sp{font-size:.75rem;color:var(--accent)}
+
+@media (max-width:700px){
+  #optGroups .choice.tile.wish span{min-height:2.3rem;padding:.2rem .3rem;flex-direction:row;flex-wrap:wrap;gap:0 .4rem}
+  #optGroups .choice.tile.wish b{min-width:0;overflow-wrap:anywhere;hyphens:auto}
+  #optGroups .choice.tile.wish b{font-size:.9rem}
+  #optGroups .choice.tile.wish small{font-size:.75rem}
+  #optGroups .choice.tile.wish input:checked + span::before{position:static}
+}
+.grp.wishes .choice.wide{grid-column:span 2}
+.grp.wishes .choices{grid-auto-flow:row dense}

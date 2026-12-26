@@ -49,18 +49,62 @@ window.MENU = {
    "type": "multi",
    "choices": [
     {
-     "name": "ohne Geschmacksverstärker",
-     "short": "OHNE GESCHMACKSVERSTÄRKER"
-    },
-    {
      "name": "nicht scharf",
+     "code": "0c",
      "short": "NICHT SCHARF"
     },
     {
-     "name": "extra scharf",
-     "short": "EXTRA SCHARF"
+     "name": "wenig scharf",
+     "code": "ic",
+     "short": "WENIG SCHARF"
+    },
+    {
+     "name": "scharf",
+     "code": "c",
+     "short": "SCHARF"
+    },
+    {
+     "name": "ohne Geschmacksverstärker",
+     "code": "om",
+     "short": "OHNE GESCHMACKSVERSTÄRKER"
+    },
+    {
+     "name": "ohne Zwiebel",
+     "code": "oz",
+     "short": "OHNE ZWIEBEL"
+    },
+    {
+     "name": "ohne Knoblauch",
+     "code": "ok",
+     "short": "OHNE KNOBLAUCH"
+    },
+    {
+     "name": "ohne Gemüse",
+     "code": "og",
+     "short": "OHNE GEMÜSE"
+    },
+    {
+     "name": "ohne Porree",
+     "code": "op",
+     "short": "OHNE PORREE"
+    },
+    {
+     "name": "ohne Paprika",
+     "code": "opa",
+     "short": "OHNE PAPRIKA"
+    },
+    {
+     "name": "ohne Pilze",
+     "code": "opi",
+     "short": "OHNE PILZE"
+    },
+    {
+     "name": "ohne Ei",
+     "code": "oe",
+     "short": "OHNE EI"
     }
-   ]
+   ],
+   "tiles": true
   }
  },
  "categories": [

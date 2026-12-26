@@ -364,7 +364,9 @@ function printOne(html){
     let st = document.getElementById('page-size');
     if(!st){ st = document.createElement('style'); st.id = 'page-size'; document.head.appendChild(st); }
     const pw = settings.paper==='58' ? 58 : 80;   // Seite nie breiter als hoch, sonst dreht Firefox den Zettel ins Querformat
-    st.textContent = `@media print{@page{size:${pw}mm ${Math.max(mm, pw + 5)}mm;margin:0}}`;
+    // Firefox nimmt ohnehin das Papier des Druckertreibers und dreht nur nach dem Seitenformat → dort keine Größe vorgeben
+    st.textContent = /Firefox\//.test(navigator.userAgent) ? '@media print{@page{margin:0}}'
+                   : `@media print{@page{size:${pw}mm ${Math.max(mm, pw + 5)}mm;margin:0}}`;
   }).then(() => new Promise(res => {
     let done = false; const fin = () => { if(!done){ done = true; res(); } };
     window.addEventListener('afterprint', fin, { once:true });

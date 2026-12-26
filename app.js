@@ -162,11 +162,11 @@ function openItem(it, editIndex = null, askQty = false, preset = null, qty = 0){
   const existing = editIndex != null ? order.items[editIndex] : null;
   if(existing == null && (it.mod || (!askQty && !gs.some(g => g.type !== 'multi')))){ addLine(it, [], '', 1); return; }  // nur optionale Wünsche → direkt hinzufügen (Zeile antippen zum Ändern)
   current = { it, gs, editIndex, fromSearch: askQty };
-  curQty = existing ? existing.qty : (qty || 0);   // neue Gerichte: keine Vorauswahl, Anzahl wird gewählt
+  curQty = existing ? existing.qty : (qty || 1);   // immer mindestens 1
   $('#optTitle').textContent = (it.nr ? it.nr + '. ' : '') + it.name;
   $('#optDesc').textContent = [priceLabel(it), it.desc].filter(Boolean).join(' · ');
   $('#optNote').value = existing ? existing.note : '';
-  $('#optQty').value = curQty || ''; $('.qty-row').classList.remove('need');
+  $('#optQty').value = curQty;
   $('#optGroups').innerHTML = gs.map((g, gi) => {
     const multi = g.type === 'multi';
     const req = !multi && g.required !== false;
@@ -196,23 +196,15 @@ function updOptTotal(){
   if(!current) return;
   let unit = current.it.price;
   current.gs.forEach((g, gi) => document.querySelectorAll(`#optGroups input[name="g${gi}"]:checked`).forEach(inp => unit += g.choices[+inp.value].price || 0));
-  const n = hasQty() ? readQty() : 0;
-  $('#optOk').textContent = n ? `${n > 1 ? n + '× ' : ''}${$('#optOk').dataset.label}  ${eur(unit * n)}` : 'Erst Anzahl wählen';
-  $('#optOk').classList.toggle('wait', !n); if(n) $('.qty-row').classList.remove('need');
-  document.querySelectorAll('#optQuick button').forEach(b => b.classList.toggle('on', +b.dataset.q === n));
+  const n = readQty();
+  $('#optOk').textContent = `${n > 1 ? n + '× ' : ''}${$('#optOk').dataset.label}  ${eur(unit * n)}`;
 }
-$('#optQuick').addEventListener('click', e => { const b = e.target.closest('[data-q]'); if(!b) return; $('#optQty').value = b.dataset.q; updOptTotal(); });
 $('#optGroups').addEventListener('change', updOptTotal);
 $('#optQty').addEventListener('input', updOptTotal);
 $('#optX').onclick = () => $('#optDialog').close('cancel');
-const hasQty = () => parseInt($('#optQty').value) > 0;
-// Ohne gewählte Anzahl nicht hinzufügen
-$('#optOk').addEventListener('click', e => { if(hasQty()) return; e.preventDefault();
-  const r = $('.qty-row'); r.classList.remove('need'); void r.offsetWidth; r.classList.add('need'); toast('Bitte zuerst die Anzahl wählen');
-  if(!padOn()) $('#optQty').focus(); });
 const readQty = () => Math.min(99, Math.max(1, parseInt($('#optQty').value) || 1));
 $('#optMinus').onclick = () => { $('#optQty').value = Math.max(1, readQty()-1); updOptTotal(); };
-$('#optPlus').onclick = () => { $('#optQty').value = hasQty() ? Math.min(99, readQty()+1) : 1; updOptTotal(); };
+$('#optPlus').onclick = () => { $('#optQty').value = Math.min(99, readQty()+1); updOptTotal(); };
 $('#optDialog').addEventListener('close', () => {
   if($('#optDialog').returnValue !== 'ok' || !current) { current = null; return; }
   const opts = [];

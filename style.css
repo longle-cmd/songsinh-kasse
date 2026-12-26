@@ -364,7 +364,7 @@ button.link{border:none;background:none;padding:0;color:var(--accent);text-decor
 .set-tab textarea{width:100%;font:inherit;font-size:.85rem}
 /* ---------- PC: kompakte Gerichteliste in Spalten ---------- */
 @media (min-width:701px){
-  .dishes.list.browse{display:grid;grid-template-columns:repeat(auto-fill,minmax(21rem,1fr));gap:0 1.2rem;align-content:start}
+  .dishes.list.browse{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(21rem,100%),1fr));gap:0 1.2rem;align-content:start}
   .dishes.list.browse h3{grid-column:1 / -1;margin:.9rem 0 .3rem}
   .dishes.list .dish{padding:.38rem .6rem}
   .dishes.list .dish:hover{background:#f6ece9}
@@ -479,3 +479,32 @@ body.pad-on .np-display{display:flex;align-items:baseline;gap:.7rem;padding:.35r
   body.pad-on .numpad .np-keys .zero{aspect-ratio:3 / 1}
   body.pad-on .numpad .np-keys .abc{aspect-ratio:2 / 1}
 }
+/* Automatisch an jede Bildschirmgröße anpassen (Surface, Kassenmonitor 4:3 …) */
+@media (min-width:701px){
+  html,body{overflow-x:hidden}
+  body.pad-on .numpad{container-type:size}
+  body.pad-on .numpad .np-keys{flex:1 1 auto;min-height:8rem;grid-auto-rows:minmax(0,1fr);margin-top:auto;
+    max-height:calc(100cqw * 1)}   /* Tasten höchstens quadratisch, sonst füllen sie die Höhe */
+  body.pad-on .numpad .np-keys button{aspect-ratio:auto!important;min-height:0}
+}
+@media (min-width:1001px){
+  body.pad-on #app{grid-template-columns:190px minmax(0,1fr) minmax(0,1.25fr) clamp(290px,27vw,360px)}
+  body.pad-on.cats-off #app{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) clamp(290px,27vw,360px)}
+}
+@media (min-width:701px) and (max-width:1000px){
+  body.pad-on #app{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) 280px}
+}
+@media (min-width:701px) and (max-height:820px){
+  body.pad-on .numpad{gap:.45rem;padding:.5rem}
+  body.pad-on .np-display{min-height:0;padding:.45rem .8rem}
+  body.pad-on .np-in{font-size:2.3rem}
+  body.pad-on .np-hit{min-height:1.3em;font-size:.95rem}
+  .np-wish button{padding:.35rem .3rem}
+}
+@media (min-width:701px) and (max-width:1200px){
+  .topbar{gap:.4rem;flex-wrap:nowrap;min-width:0}
+  .topbar button{padding-left:.6rem;padding-right:.6rem;white-space:nowrap}
+  .topbar #search{min-width:8rem}
+}
+.dishes.list .dish{grid-template-columns:3.2rem minmax(0,1fr) auto}
+.dishes.list .dish .nm{min-width:0;overflow-wrap:break-word}

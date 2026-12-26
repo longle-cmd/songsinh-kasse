@@ -142,6 +142,42 @@ button.link{border:none;background:none;padding:0;color:var(--accent);text-decor
   .w30{max-width:34%}
 }
 
+/* ---------- iPhone: kompakte Gerichteliste, Dialog mit festem Kopf/Fuß ---------- */
+.dlg-head{display:flex;align-items:flex-start;gap:.5rem}
+.dlg-head h2{flex:1}
+.dlg-x{border:none;background:none;font-size:1.3rem;line-height:1;padding:.2rem .4rem;color:var(--muted)}
+@keyframes mbpulse{0%{transform:scale(1)}40%{transform:scale(1.04)}100%{transform:scale(1)}}
+.mobile-bar.pulse{animation:mbpulse .35s ease}
+@media (max-width:700px){
+  .dishes{grid-template-columns:1fr;gap:0;padding:0 0 6rem;background:var(--panel)}
+  .dishes h3{margin:0;padding:.9rem .8rem .35rem;background:var(--bg);position:sticky;top:0;z-index:1}
+  .dish{display:grid;grid-template-columns:2.9rem 1fr auto;align-items:center;gap:.15rem .6rem;min-height:56px;height:auto;
+        padding:.5rem .8rem;border:none;border-bottom:1px solid var(--line);border-radius:0}
+  .dish .nr{font-size:1rem}
+  .dish .nm{font-weight:500;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .dish .pr{margin:0;grid-column:3;grid-row:1;font-weight:600;color:var(--ink);white-space:nowrap}
+  .dish .sp{grid-column:2}
+  .dish:not(:has(.nr)) .nm{grid-column:1 / span 2}
+  .dish:active{background:#f6ece9}
+  dialog form{padding:0;gap:0}
+  dialog form > *{margin-left:1rem;margin-right:1rem}
+  #optForm .dlg-head{position:sticky;top:0;z-index:2;background:var(--panel,#fff);margin:0;padding:1rem 1rem .3rem}
+  #optForm .dlg-head h2{font-size:1.15rem;line-height:1.25}
+  #optForm #optDesc{margin-top:0;margin-bottom:.6rem}
+  #optForm .grp{margin-bottom:.6rem}
+  #optForm .dlg-actions{position:sticky;bottom:0;z-index:2;background:var(--panel,#fff);margin:0;padding:.7rem 1rem max(1rem, env(safe-area-inset-bottom));
+        border-top:1px solid var(--line);display:grid;grid-template-columns:auto 1fr;gap:.6rem}
+  #optForm .dlg-actions .qty{margin:0}
+  #optForm .dlg-actions .qty{gap:.3rem}
+  #optForm .dlg-actions .qty button{width:2.5rem;height:2.8rem;font-size:1.3rem;padding:0}
+  #optForm .dlg-actions .qty input{width:2.8rem}
+  #optForm .dlg-actions .ghost[value=cancel]{display:none}
+  #optForm #optOk{height:2.8rem;font-size:1rem;white-space:nowrap;padding:0 .6rem}
+  #toast{font-size:.9rem;padding:.45rem .8rem;max-width:80%}
+  .mobile-bar.empty #mbCount,.mobile-bar.empty #mbTotal{display:none}
+  .mobile-bar.empty #mbLabel{flex:1;text-align:center}
+}
+
 /* ---------- Bondruck (Star TSP100III, 80 mm Papier = 72 mm Druckbreite) ---------- */
 /* Bon-Stile gelten immer (damit die App die Bonlänge vor dem Druck messen kann) */
 #print-area{display:none;color:#000;background:#fff;font-family:"Arial","Helvetica",sans-serif}

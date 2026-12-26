@@ -10,7 +10,7 @@ const LS = { get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch
 const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const defaults = { name:M.restaurant?.name||'Restaurant', addr1:M.restaurant?.addr1||'', addr2:M.restaurant?.addr2||'',
   phone:M.restaurant?.phone||'', taxId:'', footer:'Vielen Dank für Ihren Besuch!', paper:'80', kitchenSize:'normal',
-  kitchenCopyPerCategory:true, clearAfterPrint:true, nextNo:1, showLogo:true, logoWidth:'35',
+  kitchenCopyPerCategory:true, clearAfterPrint:true, nextNo:1, showLogo:true, logoWidth:'25',
   kitchenPrinter:IOS?'tpa':'epson', receiptPrinter:IOS?'tpa':'epson', epsonIp:'192.168.178.24', epsonCols:'42',
   callMonitor:false, fritzHost:'fritz.box' };
 const DEFAULT_LOGO = window.DEFAULT_LOGO || '';
@@ -73,10 +73,10 @@ function openItem(it, editIndex = null, askQty = false){
   const gs = groupsOf(it);
   const existing = editIndex != null ? order.items[editIndex] : null;
   if(existing == null && !askQty && !gs.some(g => g.type !== 'multi')){ addLine(it, [], '', 1); return; }  // nur optionale Wünsche → direkt hinzufügen (Zeile antippen zum Ändern)
-  current = { it, gs, editIndex };
+  current = { it, gs, editIndex, fromSearch: askQty };
   curQty = existing ? existing.qty : 1;
   $('#optTitle').textContent = (it.nr ? it.nr + '. ' : '') + it.name;
-  $('#optDesc').textContent = it.desc || '';
+  $('#optDesc').textContent = [priceLabel(it), it.desc].filter(Boolean).join(' · ');
   $('#optNote').value = existing ? existing.note : '';
   $('#optQty').value = curQty;
   $('#optGroups').innerHTML = gs.map((g, gi) => {
@@ -89,16 +89,27 @@ function openItem(it, editIndex = null, askQty = false){
         <span>${esc(c.name)}${c.price?` ${c.price>0?'+':''}${eur(c.price)}`:''}</span></label>`;
       }).join('') + `</div></fieldset>`;
   }).join('');
-  $('#optOk').textContent = existing ? 'Übernehmen' : 'Hinzufügen';
+  $('#optOk').dataset.label = existing ? 'Übernehmen' : 'Hinzufügen';
+  updOptTotal();
   $('#optDialog').showModal();
   if(askQty) setTimeout(() => { $('#optQty').focus(); $('#optQty').select(); }, 0);
 }
 $('#optForm').addEventListener('keydown', e => {
   if(e.key === 'Enter' && e.target.tagName !== 'BUTTON'){ e.preventDefault(); $('#optOk').click(); }
 });
+// Button zeigt den Gesamtpreis der Auswahl: „Hinzufügen · 18,00 €“
+function updOptTotal(){
+  if(!current) return;
+  let unit = current.it.price;
+  current.gs.forEach((g, gi) => document.querySelectorAll(`#optGroups input[name="g${gi}"]:checked`).forEach(inp => unit += g.choices[+inp.value].price || 0));
+  $('#optOk').textContent = `${$('#optOk').dataset.label}  ${eur(unit * readQty())}`;
+}
+$('#optGroups').addEventListener('change', updOptTotal);
+$('#optQty').addEventListener('input', updOptTotal);
+$('#optX').onclick = () => $('#optDialog').close('cancel');
 const readQty = () => Math.min(99, Math.max(1, parseInt($('#optQty').value) || 1));
-$('#optMinus').onclick = () => { $('#optQty').value = Math.max(1, readQty()-1); };
-$('#optPlus').onclick = () => { $('#optQty').value = Math.min(99, readQty()+1); };
+$('#optMinus').onclick = () => { $('#optQty').value = Math.max(1, readQty()-1); updOptTotal(); };
+$('#optPlus').onclick = () => { $('#optQty').value = Math.min(99, readQty()+1); updOptTotal(); };
 $('#optDialog').addEventListener('close', () => {
   if($('#optDialog').returnValue !== 'ok' || !current) { current = null; return; }
   const opts = [];
@@ -111,7 +122,8 @@ $('#optDialog').addEventListener('close', () => {
     Object.assign(l, buildLine(current.it, opts, note, curQty));
     save(); renderCart();
   } else addLine(current.it, opts, note, curQty);
-  current = null;
+  const back = current.fromSearch; current = null;
+  if(back) $('#search').focus();   // nächste Nummer direkt eintippen
 });
 
 function buildLine(it, opts, note, qty){
@@ -162,7 +174,10 @@ function renderCart(){
   $('#total').textContent = eur(total());
   const n = order.items.reduce((s,l)=>s+l.qty,0);
   $('#mbCount').textContent = n + (n === 1 ? ' Artikel' : ' Artikel'); $('#mbTotal').textContent = eur(total());
-  $('#mobileBar').classList.toggle('empty', !n);
+  const mb = $('#mobileBar'); mb.classList.toggle('empty', !n);
+  $('#mbLabel').textContent = n ? 'Bestellung ›' : 'Nr. eintippen oder Gericht antippen';
+  if(n > (renderCart._n || 0)){ mb.classList.remove('pulse'); void mb.offsetWidth; mb.classList.add('pulse'); }
+  renderCart._n = n;
 }
 $('#mobileBar').onclick = () => document.body.classList.add('show-order');
 $('#orderBack').onclick = () => document.body.classList.remove('show-order');
@@ -559,6 +574,8 @@ function toast(t){ const el=$('#toast'); el.textContent=t; el.classList.add('sho
   await Store.init();
   Object.assign(settings, await Store.getSettings().catch(() => ({})));
   // Einmalig: Küchenzettel-Schrift auf „Normal“ (kleiner) umstellen
+  if(!settings.logoSmallV1){ Object.assign(settings, { logoWidth:'25', logoSmallV1:true });
+    Store.saveSettings({ logoWidth:'25', logoSmallV1:true }).catch(() => {}); }
   if(!settings.kitchenSmallV1){ Object.assign(settings, { kitchenSize:'normal', kitchenSmallV1:true });
     Store.saveSettings({ kitchenSize:'normal', kitchenSmallV1:true }).catch(() => {}); }
   logoUrl = await Store.getLogo().catch(() => null);

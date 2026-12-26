@@ -586,3 +586,17 @@ dialog#callDialog{width:min(820px,97vw);max-width:97vw}
 #btnCalls{position:relative}
 #btnCalls .badge{position:absolute;top:-.35rem;right:-.35rem;min-width:1.25rem;height:1.25rem;padding:0 .3rem;border-radius:999px;background:var(--accent);color:#fff;font-size:.75rem;line-height:1.25rem;text-align:center}
 .start-more{flex-wrap:wrap}
+/* Anrufliste: Tabelle nutzt die ganze Höhe → viele Nummern sichtbar */
+dialog#callDialog{height:min(94vh,1000px);max-height:94vh;padding:.9rem 1rem}
+#callDialog form{display:flex;flex-direction:column;height:100%;gap:.35rem}
+#callDialog h2{margin:0}
+#callDialog .ctab-wrap{flex:1 1 auto;max-height:none;min-height:10rem}
+#callDialog .ctab td{padding:.32rem .6rem}
+#callDialog .cdetail{flex:none;min-height:0;margin:.4rem 0 0}
+#callDialog .cdetail .cd-g{gap:.1rem .8rem}
+#callDialog .dlg-actions{margin-top:.2rem}
+dialog#callDialog[open]{display:flex;flex-direction:column}
+#callDialog form{flex:1 1 auto;min-height:0;height:auto}
+dialog#callDialog{padding:0}
+#callDialog form{max-height:none;overflow:hidden}
+@media (max-width:700px){ dialog#callDialog{height:92dvh} }

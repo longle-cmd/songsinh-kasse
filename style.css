@@ -185,10 +185,20 @@ button.link{border:none;background:none;padding:0;color:var(--accent);text-decor
   .mobile-bar.empty #mbLabel{flex:1;text-align:center}
 }
 
+/* Auswahlfenster: Kopf und Fuß fest, nur die Mitte scrollt (auch am PC mit kleinem Bildschirm) */
+#optDialog{max-height:calc(100dvh - 1.5rem)}
+#optForm{padding:0;gap:0;max-height:calc(100dvh - 1.5rem)}
+#optForm > *{margin-left:1.1rem;margin-right:1.1rem}
+#optForm .dlg-head{position:sticky;top:0;z-index:2;background:var(--panel);margin:0;padding:.9rem 1.1rem .2rem}
+#optForm .dlg-head h2{font-size:1.2rem;line-height:1.25}
+#optForm #optDesc{margin-top:0;margin-bottom:.5rem}
+#optForm .grp{margin-bottom:.5rem;padding:.4rem .6rem .55rem}
+#optForm label.note{margin-bottom:.6rem}
+#optForm .dlg-actions{position:sticky;bottom:0;z-index:2;background:var(--panel);margin:0;padding:.7rem 1.1rem .9rem;border-top:1px solid var(--line)}
 /* Sorten/Größen als Kacheln mit Endpreis */
 .grp.single .choices{display:grid;grid-template-columns:repeat(auto-fill,minmax(7.2rem,1fr));gap:.45rem}
-.choice.tile span{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.15rem;text-align:center;
-  border-radius:10px;padding:.6rem .4rem;min-height:4.2rem;height:100%}
+.choice.tile span{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.1rem;text-align:center;
+  border-radius:10px;padding:.45rem .4rem;min-height:3.3rem;height:100%}
 .choice.tile b{font-weight:600;line-height:1.15}
 .choice.tile em{font-style:normal;font-size:.85rem;opacity:.85}
 .choice.tile small{font-size:.7rem;opacity:.8}

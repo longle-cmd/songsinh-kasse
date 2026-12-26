@@ -269,6 +269,11 @@ function attachWish(it){
   toast('Erst ein Gericht eingeben, dann den Wunsch.');
 }
 
+// leerer Warenkorb: „＋ Gerichte hinzufügen“ → zur Eingabe (iPhone: Ziffernblock, PC: Suchfeld)
+document.addEventListener('click', e => { if(!e.target.closest('#addFirst')) return;
+  document.body.classList.remove('show-order'); if(typeof updateStart === 'function') updateStart();
+  if(!(typeof padOn === 'function' && padOn())) $('#search').focus(); });
+
 // ---------- Warenkorb ----------
 function total(){ return order.items.reduce((s,l)=>s+l.unit*l.qty,0); }
 function renderCart(){
@@ -278,7 +283,7 @@ function renderCart(){
       <div class="t" data-a="edit" style="cursor:pointer" title="Antippen: Optionen ändern">${l.nr?esc(l.nr)+'. ':''}${esc(l.name)}</div>
       <div class="p">${eur(l.unit*l.qty)}</div>
       ${(l.opts.length||l.note)?`<div class="o">${l.opts.map(o=>esc(o.name)).join(', ')}${l.note?` <i>„${esc(l.note)}“</i>`:''}</div>`:''}
-    </li>`).join('') : '<li class="empty">Noch keine Gerichte.<br>Tippen Sie links auf ein Gericht.</li>';
+    </li>`).join('') : '<li class="empty"><button type="button" class="add-first" id="addFirst"><span>＋</span> Gerichte hinzufügen</button></li>';
   $('#total').textContent = eur(total());
   updateStart();
   const min = +String(settings.minOrder||'').replace(',', '.') || 0, miss = min - total();
@@ -331,6 +336,8 @@ function chooseType(t){
 function updateStart(){
   const mobile = matchMedia('(max-width:700px)').matches;
   document.body.classList.toggle('start', mobile && !order.started && !order.items.length);
+  $('#toDishes').classList.toggle('hidden', !order.items.length);
+  $('#toDishes').textContent = '＋ Weitere Gerichte hinzufügen';
   const who = order.type === 'tisch' ? (order.table ? 'Tisch ' + order.table : '') : (order.customer || order.phone || '');
   $('#typeChip').innerHTML = `${TYPE_ICON[order.type]||''} <b>${TYPE_NAME[order.type]||''}</b>${who ? ' · ' + esc(who) : ''} <span>✎</span>`;
 }

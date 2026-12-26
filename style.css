@@ -330,3 +330,7 @@ button.link{border:none;background:none;padding:0;color:var(--accent);text-decor
 .new-btn{border:none;background:var(--accent);color:#fff;border-radius:10px;padding:.5rem .9rem;font-weight:600;white-space:nowrap}
 .new-btn .ico{display:none}
 @media (max-width:700px){ .new-btn{padding:.35rem .6rem} .new-btn .ico{display:inline;font-size:1.1rem} .new-btn .lbl{display:none} }
+.cart .empty .add-first{display:inline-flex;align-items:center;gap:.5rem;border:2px dashed var(--accent);background:none;color:var(--accent);
+  border-radius:12px;padding:.8rem 1.2rem;font-size:1.05rem;font-weight:600;cursor:pointer}
+.cart .empty .add-first span{font-size:1.4rem;line-height:1}
+.cart .empty .add-first:hover{background:var(--accent);color:#fff}

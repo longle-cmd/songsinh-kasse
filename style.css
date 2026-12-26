@@ -424,8 +424,8 @@ button.link{border:none;background:none;padding:0;color:var(--accent);text-decor
   body.pad-on #toast{top:auto;bottom:1rem;left:1rem;transform:none;z-index:30;max-width:40vw}
 }
 @media (min-width:1001px){
-  body.pad-on #app{grid-template-columns:190px 1fr 360px 380px;grid-template-areas:"top top top top" "cat dish pad order"}
-  body.pad-on.cats-off #app{grid-template-columns:1fr 360px 380px;grid-template-areas:"top top top" "dish pad order"}
+  body.pad-on #app{grid-template-columns:190px 1fr 460px 360px;grid-template-areas:"top top top top" "cat dish pad order"}
+  body.pad-on.cats-off #app{grid-template-columns:1fr 460px 360px;grid-template-areas:"top top top" "dish pad order"}
 }
 @media (min-width:701px) and (max-width:1000px){
   body.pad-on #app{grid-template-columns:1fr 260px 320px;grid-template-areas:"top top top" "cat pad order" "dish pad order"}
@@ -460,3 +460,11 @@ body.pad-on .np-display{display:flex;align-items:baseline;gap:.7rem;padding:.35r
 @keyframes flash{0%{background:#fde3de}100%{background:transparent}}
 .cart li.flash{animation:flash 1.6s ease-out}
 @media (max-width:700px){ body.pad-on #toast{bottom:calc(26rem + env(safe-area-inset-bottom))} }
+/* Surface: breitere Tasten, größere Anzeige */
+@media (min-width:701px){
+  body.pad-on .numpad .np-keys{grid-template-columns:repeat(6,minmax(0,1fr));gap:.45rem}
+  body.pad-on .np-display{padding:.8rem 1rem;min-height:7.2rem}
+  body.pad-on .np-in{font-size:3.2rem;line-height:1}
+  body.pad-on .np-hit{font-size:1.05rem;min-height:2.7em}
+  .np-keys button{font-size:1.7rem}
+}

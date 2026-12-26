@@ -101,10 +101,11 @@ function renderDishes(){
   $('#dishes').innerHTML = html || '<p class="muted">Nichts gefunden.</p>';
   // Anzeige über dem Ziffernblock: was getippt wurde + Treffer
   const raw = $('#search').value.trim();
-  $('#npIn').textContent = raw || '–';
+  if(padField()) updPadDisplay();
+  else { $('#npIn').textContent = raw || '–';
   $('#npIn').classList.toggle('empty', !raw);
   $('#npHit').innerHTML = !raw ? 'Nummer eintippen' : sel ? `<b>${esc(sel.name)}</b> · ${priceLabel(sel)}`
-    : html ? 'Gericht antippen oder weiter tippen' : '<span class="warn">Keine Nummer gefunden</span>';
+    : html ? 'Gericht antippen oder weiter tippen' : '<span class="warn">Keine Nummer gefunden</span>'; }
   const s = $('#dishes .dish.sel'); if(s) s.scrollIntoView({ block: padOn() ? 'start' : 'nearest' }); else $('#dishes').scrollTop = 0;
 }
 let selMoved = false;
@@ -134,13 +135,35 @@ $('#npWish').addEventListener('click', e => { const b = e.target.closest('button
   if(b.dataset.more){ const open = $('#npWish').classList.toggle('open'); b.textContent = open ? 'Weniger ▴' : 'Weitere Wünsche ▾'; return; }
   const it = allItems.find(x => x.mod && x.nr === b.dataset.w); if(it) addLine(it, [], '', 1);
   $('#npWish').classList.remove('open'); $('#npWish .more').textContent = 'Weitere Wünsche ▾'; });
+// Ziffernblock schreibt ins gerade aktive Feld: Kundensuche, Telefon, PLZ, Tisch-Nr. … – sonst in die Gerichtesuche
+const PAD_FIELDS = { '#custSearch':'Kunde suchen', '#custPhone':'Telefon', '#custZip':'PLZ', '#tableNo':'Tisch-Nr.', '#custStreet':'Straße / Hausnr.',
+  '#custStreet2':'Adresszusatz', '#custName':'Name', '#custCity':'Ort' };
+var padTarget = null;
+document.addEventListener('focusin', e => {
+  const sel = Object.keys(PAD_FIELDS).find(x => e.target.matches(x));
+  if(sel) padTarget = e.target; else if(e.target.id === 'search' || e.target.closest('#dishes, #categories')) padTarget = null;
+  updPadDisplay();
+});
+function padField(){ return padTarget && !padTarget.closest('.hidden') && padTarget.offsetParent ? padTarget : null; }
+function updPadDisplay(){
+  const f = padField(); if(!f){ renderDishes(); return; }
+  const v = f.value.trim(), lbl = PAD_FIELDS[Object.keys(PAD_FIELDS).find(x => f.matches(x))];
+  $('#npIn').textContent = v || '–'; $('#npIn').classList.toggle('empty', !v);
+  $('#npHit').innerHTML = f.id === 'custSearch'
+    ? (!v ? 'Kunde: Telefon oder Kd-Nr. eintippen' : sugList.length ? `<b>${esc(sugList[0].name)}</b> · ↵ übernehmen` : '↵ = neuer Kunde')
+    : `${esc(lbl)} · ↵ weiter`;
+}
+// Fokus beim Antippen der Tasten nicht verlieren (Kundenvorschläge bleiben offen)
+$('#numpad').addEventListener('pointerdown', e => { if(e.target.closest('button')) e.preventDefault(); });
+$('#numpad').addEventListener('mousedown', e => { if(e.target.closest('button')) e.preventDefault(); });
 $('#numpad .np-keys').addEventListener('click', e => {
   const b = e.target.closest('button'); if(!b) return;
-  const s = $('#search'), k = b.dataset.k;
-  if(k === 'ok'){ s.dispatchEvent(new KeyboardEvent('keydown', { key:'Enter', bubbles:true, cancelable:true })); return; }
-  if(k === 'abc'){ setPad(false); s.focus(); return; }
+  const f = padField(), s = f || $('#search'), k = b.dataset.k;
+  if(k === 'ok'){ s.dispatchEvent(new KeyboardEvent('keydown', { key:'Enter', bubbles:true, cancelable:true })); if(f) setTimeout(updPadDisplay, 50); return; }
+  if(k === 'abc'){ if(!f) setPad(false); s.focus(); return; }
   s.value = k === 'bs' ? s.value.slice(0, -1) : s.value + k;
-  s.dispatchEvent(new Event('input'));
+  s.dispatchEvent(new Event('input', { bubbles:true }));
+  if(f){ if(document.activeElement !== f && !MOBILE.matches) f.focus(); updPadDisplay(); setTimeout(updPadDisplay, 300); }
 });
 $('#btnPad').addEventListener('click', () => setPad(!padOn()));
 // Kategorien links am PC: standardmäßig aus, per ☰ einblenden
@@ -453,6 +476,7 @@ function showSug(q, anchor){
       + `<button type="button" data-new="1" class="sug-new">＋ Neuer Kunde „${esc(q.trim())}“</button>`;
     box.dataset.anchor = anchor;
     box.classList.remove('hidden');
+    if(padField()) updPadDisplay();
   }, 120);
 }
 // Ein Suchfeld für Telefon, Name und Kundennummer

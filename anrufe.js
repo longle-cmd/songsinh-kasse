@@ -4,20 +4,30 @@
    Einmalig an einem Telefon der FRITZ!Box  #96*5*  wählen, damit der Callmonitor an ist.
    Keine Kundendaten hier – die Kasse sucht den Kunden selbst. Nur Node.js nötig. */
 'use strict';
-const http = require('http'), net = require('net');
+const http = require('http'), net = require('net'), fs = require('fs'), path = require('path');
+const LOG = path.join(__dirname, 'anrufe-log.json');
 const PORT = +process.env.ANRUF_PORT || 8765;
 let host = process.argv[2] || 'fritz.box', sock = null, timer = null, status = 'verbinde …';
-const clients = new Set(), recent = [];
+const clients = new Set(), byConn = {};
+let log = []; try { log = JSON.parse(fs.readFileSync(LOG, 'utf8')); } catch {}
+function saveLog(){ const cut = Date.now() - 90 * 864e5; log = log.filter(c => c.time > cut).slice(0, 3000);
+  try { fs.writeFileSync(LOG + '.tmp', JSON.stringify(log)); fs.renameSync(LOG + '.tmp', LOG); } catch(e) { console.log('Log:', e.message); } }
 function send(ev, data){ const m = `event: ${ev}\ndata: ${JSON.stringify(data)}\n\n`; clients.forEach(r => r.write(m)); }
-function call(number, line){ const c = { time: Date.now(), number: number || '', line: line || '' };
-  recent.unshift(c); recent.length = Math.min(recent.length, 10); console.log('Anruf', number || '(unterdrückt)'); send('call', c); }
+function call(number, line, conn){ const c = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), time: Date.now(),
+    number: number || '', line: line || '', answered: false, dur: 0, done: false };
+  if(conn != null) byConn[conn] = c;
+  log.unshift(c); saveLog(); console.log('Anruf', number || '(unterdrückt)'); send('call', c); }
+function upd(conn, fn){ const c = byConn[conn]; if(!c) return; fn(c); saveLog(); send('update', c); }
 function connect(){
   clearTimeout(timer); timer = null; let buf = '';
   const s = net.connect(1012, host); sock = s; status = 'verbinde …'; s.setKeepAlive(true, 30000);
   s.on('connect', () => { status = 'verbunden mit ' + host; console.log(status); });
   s.on('data', d => { buf += d.toString('latin1'); let i;
     while((i = buf.indexOf('\n')) >= 0){ const f = buf.slice(0, i).trim().split(';'); buf = buf.slice(i + 1);
-      if(f[1] === 'RING') call(f[3], f[4]); } });          // 26.12.26 18:01:02;RING;0;041645726;897725;SIP0;
+      if(f[1] === 'RING') call(f[3], f[4], f[2]);           // 26.12.26 18:01:02;RING;0;041645726;897724;SIP0;
+      if(f[1] === 'CONNECT') upd(f[2], c => { c.answered = true; c.ext = f[3]; });          // …;CONNECT;0;10;041645726;
+      if(f[1] === 'DISCONNECT') upd(f[2], c => { c.dur = +f[3] || 0; c.done = true; delete byConn[f[2]]; });   // …;DISCONNECT;0;95;
+    } });
   const retry = e => { if(sock !== s) return; sock = null;
     status = 'FRITZ!Box nicht erreichbar' + (e && e.code ? ` (${e.code})` : ''); timer = setTimeout(connect, 15000); };
   s.on('error', retry); s.on('close', () => retry());
@@ -38,6 +48,6 @@ http.createServer((req, res) => {
   }
   if(u.pathname === '/test'){ call(u.searchParams.get('nr') || '', 'Test'); res.writeHead(200, { ...CORS, 'Content-Type': 'application/json' }); return res.end('{"ok":true}'); }
   res.writeHead(200, { ...CORS, 'Content-Type': 'application/json; charset=utf-8' });
-  res.end(JSON.stringify({ ok: true, status, host, calls: recent }));
+  res.end(JSON.stringify({ ok: true, status, host, calls: u.pathname === '/log' ? log : log.slice(0, 10) }));
 }).on('error', e => { console.log(e.code === 'EADDRINUSE' ? 'Anruf-Helfer läuft bereits.' : e.message); process.exit(0); })
   .listen(PORT, '127.0.0.1', () => { console.log(`Anruf-Helfer bereit: http://127.0.0.1:${PORT}`); connect(); });

@@ -819,6 +819,7 @@ $('#histList').addEventListener('click', async e => {
 
 // ---------- Anrufe (FRITZ!Box über den Server) ----------
 function showCall(call){
+  logCallLocal(call);
   const box = $('#calls'), c = (call.customers || [])[0];
   const el = document.createElement('div'); el.className = 'call';
   const t = new Date(call.time).toLocaleTimeString('de-DE', { hour:'2-digit', minute:'2-digit' });
@@ -850,8 +851,8 @@ $('#btnCallTest').onclick = async () => {
   $('#setDialog').close();
   if(Store.mode === 'server') return Store.callTest(nr);
   try { const r = await fetch(HELPER + '/test?nr=' + encodeURIComponent(nr)); if(!r.ok) throw 0;
-        if(!helperES) helperCall({ time:Date.now(), number:nr }); }
-  catch { toast('Anruf-Helfer läuft nicht – Test nur in der Kasse'); helperCall({ time:Date.now(), number:nr }); }
+        if(!helperES) helperCall({ time:Date.now(), number:nr, line:'Test' }); }
+  catch { toast('Anruf-Helfer läuft nicht – Test nur in der Kasse'); helperCall({ time:Date.now(), number:nr, line:'Test' }); }
 };
 // ---------- Anruferkennung ohne Server: Anruf-Helfer auf dem Kassen-PC (anrufe.js, http://127.0.0.1:8765) ----------
 const HELPER = 'http://127.0.0.1:8765';
@@ -872,9 +873,83 @@ function connectHelper(){
   if(Store.mode === 'server' || !settings.callMonitor || !window.EventSource) return;
   helperES = new EventSource(HELPER + '/events?host=' + encodeURIComponent(settings.fritzHost || 'fritz.box'));
   helperES.addEventListener('call', e => { try { helperCall(JSON.parse(e.data)); } catch {} });
+  helperES.addEventListener('update', e => { try { logCallLocal(JSON.parse(e.data)); } catch {} });
 }
 const helperStatus = () => fetch(HELPER + '/status?host=' + encodeURIComponent(settings.fritzHost || 'fritz.box')).then(r => r.json())
   .catch(() => ({ status: 'Anruf-Helfer läuft nicht (Schritt 1)' }));
+
+// ---------- Anrufliste: wann wer angerufen hat, angenommen/verpasst, Dauer, bestellt? ----------
+const callLogLS = () => { try { return JSON.parse(localStorage.getItem('callLog') || '[]'); } catch { return []; } };
+const callKey = c => c.id || 't' + c.time;
+function logCallLocal(c){
+  if(!c || !c.time) return;
+  const { customers, ...rest } = c, L = callLogLS(), i = L.findIndex(x => callKey(x) === callKey(c));
+  if(i >= 0) Object.assign(L[i], rest); else L.unshift(rest);
+  try { localStorage.setItem('callLog', JSON.stringify(L.filter(x => x.time > Date.now() - 90 * 864e5).slice(0, 1500))); } catch {}
+  if($('#callDialog').open) renderCallLog();
+}
+async function loadCallLog(){
+  const remote = Store.mode === 'server' ? ((await Store.callStatus().catch(() => null)) || {}).calls || []
+    : ((await fetch(HELPER + '/log').then(r => r.json()).catch(() => null)) || {}).calls || [];
+  const m = new Map();
+  [...callLogLS(), ...remote].forEach(c => m.set(callKey(c), Object.assign(m.get(callKey(c)) || {}, c)));
+  return [...m.values()].sort((a, b) => b.time - a.time);
+}
+const dig = p => window.Kunden ? Kunden.digits(p) : String(p || '').replace(/\D/g, '');
+async function custForNumbers(nums){
+  const out = {};
+  if(window.Kunden && Store.mode !== 'server'){
+    const map = {}; Kunden.all().forEach(k => { const d = dig(k.phone); if(d.length >= 5 && !map[d]) map[d] = k; });
+    nums.forEach(n => { const d = dig(n); if(d.length < 5) return;
+      out[n] = map[d] || Object.entries(map).find(([p]) => p.endsWith(d) || d.endsWith(p))?.[1]; });
+  } else await Promise.all(nums.map(async n => { const d = dig(n); if(d.length < 5) return;
+      out[n] = ((await Store.kSearch(d).catch(() => [])) || []).find(k => dig(k.phone) === d || dig(k.phone).endsWith(d) || d.endsWith(dig(k.phone))); }));
+  return out;
+}
+let callRange = 0, callRows = [];
+const dayStart = off => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - off); return d.getTime(); };
+async function renderCallLog(){
+  const all = await loadCallLog();
+  const from = dayStart(callRange), to = callRange === 1 ? dayStart(0) : Infinity;
+  const list = callRows = all.filter(c => c.time >= from && c.time < to);
+  const cust = await custForNumbers([...new Set(list.map(c => c.number).filter(Boolean))]);
+  const orders = (callRange === 0 ? await Store.history().catch(() => []) : []).filter(o => !o.storno);
+  const mmss = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  const ans = list.filter(c => c.answered).length, miss = list.filter(c => c.done && !c.answered).length;
+  $('#callSum').textContent = list.length ? `${list.length} Anrufe · ${ans} angenommen · ${miss} verpasst` : '';
+  let lastDay = '';
+  $('#callList').innerHTML = list.length ? list.map((c, i) => {
+    const d = new Date(c.time), day = d.toLocaleDateString('de-DE', { weekday:'long', day:'2-digit', month:'2-digit' });
+    const k = cust[c.number], cd = dig(c.number);
+    const ord = cd.length >= 5 && orders.find(o => o.time >= c.time - 60000 && o.time <= c.time + 3 * 3600e3 && dig(o.phone) && (dig(o.phone).endsWith(cd) || cd.endsWith(dig(o.phone))));
+    const st = c.test || c.line === 'Test' ? '<span class="muted">Test</span>' : c.answered ? `<span class="ok">✓ angenommen${c.done ? ' · ' + mmss(c.dur || 0) : ''}</span>`
+      : c.done ? '<span class="red">✗ verpasst</span>' : c.time > Date.now() - 120000 ? '<span>📞 klingelt …</span>' : '<span class="muted">–</span>';
+    const head = callRange !== 0 && day !== lastDay ? `<h3 class="c-day">${day}</h3>` : ''; lastDay = day;
+    return `${head}<div class="crow${c.done && !c.answered && !ord ? ' missed' : ''}">
+      <b class="c-t">${hhmm(d)}</b>
+      <div class="c-m"><div><b>${esc(k ? k.name : c.number ? 'Unbekannt' : 'Nummer unterdrückt')}</b> ${c.number ? `<a href="tel:${esc(c.number)}">${esc(c.number)}</a>` : ''}</div>
+        ${k ? `<div class="muted">${esc([k.street, [k.zip, k.city].filter(Boolean).join(' ')].filter(Boolean).join(', '))}${k.no ? ` · Kd-Nr. ${esc(k.no)}` : ''}</div>` : ''}
+        <div>${st}${ord ? ` · <span class="ok">🧾 bestellt #${ord.no} (${eur(oSum(ord))})</span>` : c.done && !c.answered ? ' · <b class="red">zurückrufen?</b>' : ''}</div></div>
+      ${c.number ? `<button type="button" data-ci="${i}">${k ? 'Übernehmen' : 'Neuer Kunde'}</button>` : ''}</div>`; }).join('')
+    : `<p class="muted">Keine Anrufe ${callRange === 0 ? 'heute' : callRange === 1 ? 'gestern' : 'in diesem Zeitraum'}.</p>`
+      + (Store.mode !== 'server' && !settings.callMonitor ? '<p class="muted">Die Anruferkennung ist aus: Einstellungen → 📞 Anrufe.</p>' : '');
+  $('#callList').dataset.cust = '';
+  callRows.cust = cust;
+}
+const openCallLog = async () => { if($('#histDialog').open) $('#histDialog').close(); if($('#setDialog').open) $('#setDialog').close();
+  await renderCallLog(); $('#callDialog').showModal(); };
+$('#btnCallLog').onclick = openCallLog;
+$('#btnCallLog2').onclick = openCallLog;
+$('#callRange').addEventListener('click', e => { const b = e.target.closest('[data-d]'); if(!b) return; callRange = +b.dataset.d;
+  $('#callRange').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); renderCallLog(); });
+$('#callList').addEventListener('click', e => { const b = e.target.closest('[data-ci]'); if(!b) return;
+  const c = callRows[+b.dataset.ci], k = callRows.cust[c.number];
+  if(order.items.length && (order.custNo || order.phone) && !confirm('Die offene Bestellung gehört zu einem anderen Kunden. Trotzdem übernehmen?')) return;
+  $('#callDialog').close();
+  if(k) pickCustomer(k);
+  else { Object.assign(order, { custNo:'', custInfo:null, custNew:true, customer:'', phone:c.number, street:'', street2:'', zip:'', city:'', dnote:'' });
+    if(order.type === 'tisch') order.type = 'abholung'; save(); renderHead(); $('#custName').focus(); }
+});
 
 // ---------- Einstellungen ----------
 let shownNextNo = null;
@@ -998,7 +1073,7 @@ function toast(t){ const el=$('#toast'); el.textContent=t; el.classList.add('sho
   logoUrl = await Store.getLogo().catch(() => null);
   applyBrand(); renderCategories(); renderDishes(); renderHead(); renderCart();
   document.body.classList.toggle('server-mode', Store.mode === 'server');
-  Store.onCall(showCall); connectHelper();
+  Store.onCall(showCall, logCallLocal); connectHelper();
 // Erster Start: Küchenzettel geht auf den Epson, aber noch keine IP → Einstellungen öffnen
 if([settings.kitchenPrinter, settings.receiptPrinter].includes('epson') && !settings.epsonIp){
   await $('#btnSettings').onclick();

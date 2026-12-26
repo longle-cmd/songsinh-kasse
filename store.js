@@ -59,10 +59,11 @@ const server = {
   kCount: async () => (await api('kunden/count')).count,
 };
 // Live-Anrufe (nur Server-Modus)
-function onCall(cb){
+function onCall(cb, upd){
   if(mode !== 'server' || !window.EventSource) return false;
   const es = new EventSource('api/events');
   es.addEventListener('call', e => { try { cb(JSON.parse(e.data)); } catch {} });
+  es.addEventListener('update', e => { try { upd && upd(JSON.parse(e.data)); } catch {} });
   return true;
 }
 const callStatus = () => mode === 'server' ? api('calls') : Promise.resolve({ status:'nur mit Server', calls:[] });

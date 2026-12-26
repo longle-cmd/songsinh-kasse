@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
 <title>Kasse</title>
-<link rel="stylesheet" href="style.css?v=1798302093">
+<link rel="stylesheet" href="style.css?v=1798302214">
 </head>
 <body>
 <div id="app">
@@ -185,6 +185,7 @@
         <li>Einmalig an einem FRITZ!Box-Telefon <b>#96*5*</b> wählen (schaltet den Anrufmonitor ein).</li>
         <li>Haken oben setzen und speichern. Ruft jemand an, erscheint der Kunde oben rechts.</li>
       </ol>
+      <button type="button" id="btnCallLog2" class="ghost">📞 Anrufliste anzeigen</button>
       <div class="row-inline"><input id="callTestNo" placeholder="Nummer zum Testen" inputmode="tel" style="max-width:200px"><button type="button" id="btnCallTest" class="ghost">Anruf simulieren</button><span id="callStatus" class="muted"></span></div>
     </section>
     <div class="dlg-actions">
@@ -197,7 +198,7 @@
 <!-- Verlauf -->
 <dialog id="histDialog">
   <form method="dialog">
-    <h2>Bestellungen heute</h2>
+    <h2 class="h-row">Bestellungen heute <button type="button" id="btnCallLog" class="ghost">📞 Anrufliste</button></h2>
     <div id="histList"></div>
     <div class="dlg-actions">
       <button value="close" class="primary">Schließen</button>
@@ -218,14 +219,23 @@
 <div id="print-area" aria-hidden="true"></div>
 <div id="toast"></div>
 <div id="calls" class="calls"></div>
+<dialog id="callDialog">
+  <form method="dialog">
+    <h2>📞 Anrufliste</h2>
+    <div class="seg" id="callRange"><button type="button" data-d="0" class="on">Heute</button><button type="button" data-d="1">Gestern</button><button type="button" data-d="7">7 Tage</button><button type="button" data-d="30">30 Tage</button></div>
+    <div id="callSum" class="muted"></div>
+    <div id="callList"></div>
+    <div class="dlg-actions"><button value="close" class="primary">Schließen</button></div>
+  </form>
+</dialog>
 
-<script src="menu.js?v=1798302093"></script>
+<script src="menu.js?v=1798302214"></script>
 <datalist id="placeList"><option>Harsefeld</option><option>Ohrensen</option><option>Hollenbeck</option><option>Ahlerstedt</option><option>Bargstedt</option><option>Bliedersdorf</option><option>Griemshorst</option><option>Issendorf</option><option>Kakerbeck</option><option>Kammerbusch</option><option>Revenahe</option><option>Ruschwedel</option><option>Ahrensmoor</option><option>Ahrenswohlde</option><option>Bokel</option><option>Brest</option><option>Doosthof</option><option>Helmste</option><option>Klethen</option><option>Nottensdorf</option><option>Oersdorf</option><option>Ottendorf</option><option>Postmoor</option><option>Wangersen</option><option>Wiegersen</option></datalist>
-<script src="kunden.js?v=1798302093"></script>
-<script src="store.js?v=1798302093"></script>
-<script src="logo.js?v=1798302093"></script>
-<script src="qr.js?v=1798302093"></script>
-<script src="epson.js?v=1798302093"></script>
-<script src="app.js?v=1798302093"></script>
+<script src="kunden.js?v=1798302214"></script>
+<script src="store.js?v=1798302214"></script>
+<script src="logo.js?v=1798302214"></script>
+<script src="qr.js?v=1798302214"></script>
+<script src="epson.js?v=1798302214"></script>
+<script src="app.js?v=1798302214"></script>
 </body>
 </html>

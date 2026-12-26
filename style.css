@@ -546,3 +546,17 @@ body.pad-on .np-display{display:flex;align-items:baseline;gap:.7rem;padding:.35r
 #print-area .kitchen.wo .item .kq{display:inline-block;min-width:5mm}
 #print-area .kitchen.wo .item .opt{padding-left:14mm}
 .cart .t{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.2}
+/* ---------- Anrufliste ---------- */
+#callDialog{width:min(640px,96vw)}
+#callDialog .seg{margin:.2rem 0 .5rem}
+#callSum{margin-bottom:.4rem}
+.h-row{display:flex;align-items:center;gap:.6rem;justify-content:space-between}
+.h-row button{font-size:.9rem;font-weight:500}
+.crow{display:grid;grid-template-columns:3.4rem 1fr auto;gap:.6rem;align-items:center;padding:.55rem .3rem;border-bottom:1px solid var(--line)}
+.crow.missed{background:#fdf0ee}
+.crow .c-t{font-size:1.1rem;font-variant-numeric:tabular-nums}
+.crow .c-m{min-width:0;line-height:1.35}
+.crow a{color:inherit}
+.crow .ok{color:#1f6f3f}
+.crow button{white-space:nowrap}
+.c-day{margin:.8rem 0 .2rem;font-size:.9rem;color:var(--muted)}

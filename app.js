@@ -116,7 +116,7 @@ function setPad(on){
   $('#search').setAttribute('inputmode', on ? 'none' : 'search');
   if(on) $('#search').blur();
 }
-$('#npWish').innerHTML = allItems.filter(it => it.mod).map(it => `<button data-w="${esc(it.nr)}"><b>${esc(it.nr)}</b> ${esc(it.name)}</button>`).join('');
+$('#npWish').innerHTML = allItems.filter(it => it.mod).map(it => `<button data-w="${esc(it.nr)}">${esc(it.name)}</button>`).join('');
 $('#npWish').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return;
   const it = allItems.find(x => x.mod && x.nr === b.dataset.w); if(it) addLine(it, [], '', 1); });
 $('#numpad .np-keys').addEventListener('click', e => {

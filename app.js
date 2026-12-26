@@ -1100,6 +1100,11 @@ $('#custDialog').addEventListener('keydown', e => {
   if(e.key === 'Enter' && !e.target.closest('button, summary')){ e.preventDefault(); clearTimeout(csTimer); if(csRows.length) csTake('lieferung'); else csSearch(); }
 });
 
+// ✕ oben rechts zum Schließen (Anrufliste, Kundensuche, Bestellungen heute, Einstellungen)
+['#callDialog', '#custDialog', '#histDialog', '#setDialog'].forEach(sel => { const d = $(sel); if(!d) return;
+  const x = document.createElement('button'); x.type = 'button'; x.className = 'dlg-x'; x.title = 'Schließen'; x.setAttribute('aria-label', 'Schließen'); x.textContent = '✕';
+  x.onclick = () => d.close('cancel'); d.prepend(x); });
+
 // ---------- Einstellungen ----------
 let shownNextNo = null;
 $('#btnSettings').onclick = async () => {

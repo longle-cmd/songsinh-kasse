@@ -634,3 +634,8 @@ dialog#custDialog[open]{display:flex;flex-direction:column}
   .cl-actions #callClear{grid-column:1 / -1;margin:0;order:9}
   .cl-actions #callLief,.cl-actions #csLief{grid-column:1 / -1;order:-1}
 }
+/* ✕ zum Schließen oben rechts */
+dialog{position:fixed}
+dialog .dlg-x{position:absolute;top:.5rem;right:.5rem;z-index:5;width:2.6rem;height:2.6rem;padding:0;border:none;border-radius:50%;background:var(--bg);color:var(--ink);font-size:1.3rem;line-height:1;cursor:pointer}
+dialog .dlg-x:hover{background:var(--line)}
+#callDialog h2,#custDialog h2,#histDialog h2,#setDialog h2{padding-right:3rem}

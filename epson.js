@@ -160,12 +160,27 @@ async function send(ip, xml, timeoutMs = 10000){
     try { res = await fetch(url, opt); lastWay = way; break; }
     catch(e) { lastErr = e; }
     finally { clearTimeout(t); }
+    if(way === 'https'){
+      // 2. Versuch als „einfache“ Anfrage ohne Zusatz-Header (kein CORS-Vorabtest, den ältere Druckerkarten evtl. nicht beantworten)
+      const ctl2 = new AbortController(); const t2 = setTimeout(() => ctl2.abort(), timeoutMs + 3000);
+      try { res = await fetch(url, { method:'POST', body, signal: ctl2.signal, headers: { 'Content-Type':'text/plain;charset=utf-8' } }); lastWay = way; break; }
+      catch(e) { lastErr = e; }
+      finally { clearTimeout(t2); }
+    }
   }
   if(!res){
+    // Diagnose: ist der Drucker per https überhaupt erreichbar (Zertifikat ok)? Dann liegt es an CORS.
+    let diag = '';
+    if(ways.includes('https')){
+      try { const c = new AbortController(); setTimeout(() => c.abort(), 6000);
+            await fetch(`https://${host}/`, { mode:'no-cors', signal:c.signal, cache:'no-store' }); diag = 'Verbindung+Zertifikat OK, Drucker lehnt Anfrage der Kasse ab (CORS)'; }
+      catch(e) { diag = 'keine sichere Verbindung (' + (e && e.name) + ')'; }
+    }
+    const tech = ` [Technisch: ${lastErr ? (lastErr.name + ': ' + lastErr.message) : '?'}${diag ? ' | ' + diag : ''}]`;
     if(ways.includes('https')) throw new Error(`Epson unter ${host} nicht erreichbar. Gleiches WLAN? IP richtig? `
       + (ways.includes('http-lna') ? 'In Chrome die Frage nach „Geräten im lokalen Netzwerk“ mit „Zulassen“ beantworten. ' : '')
-      + 'Auf dem iPhone einmal https://' + host + ' in Safari öffnen und „diese Website besuchen“ bestätigen.');
-    throw new Error(`Epson-Drucker unter ${host} nicht erreichbar. Gleiches WLAN? IP richtig? ePOS-Print aktiviert?`);
+      + 'Auf dem iPhone muss das Drucker-Zertifikat installiert und vertraut sein.' + tech);
+    throw new Error(`Epson-Drucker unter ${host} nicht erreichbar. Gleiches WLAN? IP richtig? ePOS-Print aktiviert?` + tech);
   }
   const txt = await res.text();
   const m = txt.match(/<response[^>]*>/);

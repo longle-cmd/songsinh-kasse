@@ -70,5 +70,13 @@ const findEpson = () => api('find-epson');
 const impl = () => mode === 'server' ? server : local;
 const S = { init, onCall, callStatus, callTest, info, findEpson, get mode(){ return mode; } };
 Object.keys(local).forEach(k => S[k] = (...a) => impl()[k](...a));
+// Drucker-Wahl gilt pro Gerät (PC → Star/Epson, iPhone → Epson-App), auch wenn sich alle den PC-Server teilen
+const DEVICE_KEYS = ['kitchenPrinter', 'receiptPrinter', 'paper'];
+S.getSettings = async () => { const s = await impl().getSettings() || {};
+  if(mode === 'server'){ DEVICE_KEYS.forEach(k => delete s[k]); Object.assign(s, LS.get('deviceSettings', {})); } return s; };
+S.saveSettings = async s => { if(mode !== 'server') return local.saveSettings(s);
+  const dev = LS.get('deviceSettings', {}), rest = Object.assign({}, s);
+  DEVICE_KEYS.forEach(k => { if(k in rest){ dev[k] = rest[k]; delete rest[k]; } });
+  LS.set('deviceSettings', dev); return server.saveSettings(rest); };
 return S;
 })();

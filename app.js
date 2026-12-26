@@ -83,6 +83,30 @@ function renderDishes(){
   $('#dishes').innerHTML = html || '<p class="muted">Nichts gefunden.</p>';
 }
 $('#search').addEventListener('input', () => { activeCat = null; renderCategories(); renderDishes(); });
+
+// ---------- Ziffernblock fürs iPhone (wie der Nummernblock am PC) ----------
+const MOBILE = matchMedia('(max-width:700px)');
+const padOn = () => document.body.classList.contains('pad-on');
+function setPad(on){
+  document.body.classList.toggle('pad-on', on);
+  localStorage.setItem('numpad', on ? '1' : '0');
+  $('#search').setAttribute('inputmode', on ? 'none' : 'search');
+  if(on) $('#search').blur();
+}
+$('#npWish').innerHTML = allItems.filter(it => it.mod).map(it => `<button data-w="${esc(it.nr)}"><b>${esc(it.nr)}</b> ${esc(it.name)}</button>`).join('');
+$('#npWish').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return;
+  const it = allItems.find(x => x.mod && x.nr === b.dataset.w); if(it) addLine(it, [], '', 1); });
+$('#numpad .np-keys').addEventListener('click', e => {
+  const b = e.target.closest('button'); if(!b) return;
+  const s = $('#search'), k = b.dataset.k;
+  if(k === 'ok'){ s.dispatchEvent(new KeyboardEvent('keydown', { key:'Enter', bubbles:true, cancelable:true })); return; }
+  if(k === 'abc'){ setPad(false); s.focus(); return; }
+  s.value = k === 'bs' ? s.value.slice(0, -1) : s.value + k;
+  s.dispatchEvent(new Event('input'));
+});
+$('#btnPad').addEventListener('click', () => setPad(!padOn()));
+$('#search').addEventListener('focus', () => { if(padOn()) $('#search').blur(); });
+if(MOBILE.matches) setPad(localStorage.getItem('numpad') !== '0');
 $('#search').addEventListener('keydown', e => {
   if(e.key !== 'Enter') return;
   e.preventDefault();
@@ -131,7 +155,8 @@ function openItem(it, editIndex = null, askQty = false, preset = null){
   $('#optOk').dataset.label = existing ? 'Übernehmen' : 'Hinzufügen';
   updOptTotal();
   $('#optDialog').showModal();
-  if(askQty) setTimeout(() => { $('#optQty').focus(); $('#optQty').select(); }, 0);
+  $('#optQty').setAttribute('inputmode', padOn() ? 'none' : 'numeric');
+  if(askQty && !padOn()) setTimeout(() => { $('#optQty').focus(); $('#optQty').select(); }, 0);
 }
 $('#optForm').addEventListener('keydown', e => {
   if(e.key === 'Enter' && e.target.tagName !== 'BUTTON'){ e.preventDefault(); $('#optOk').click(); }

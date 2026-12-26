@@ -12,7 +12,7 @@ const defaults = { name:M.restaurant?.name||'Restaurant', addr1:M.restaurant?.ad
   phone:M.restaurant?.phone||'', taxId:'43/126/14503', footer:'Wir wünschen Ihnen einen guten Appetit', paper:'80', kitchenSize:'normal',
   kitchenCopyPerCategory:true, clearAfterPrint:true, nextNo:1, showLogo:true, logoWidth:'25', minOrder:'10', mapsQR:true, lunchAlways:false,
   kitchenPrinter:IOS?'tpa':'epson', receiptPrinter:IOS?'tpa':'epson', epsonIp:'192.168.178.24', epsonCols:'42',
-  callMonitor:false, fritzHost:'fritz.box',
+  callMonitor:false, fritzHost:'fritz.box', callPush:false, ntfyTopic:'',
   zones:'1,50 | 15 | Harsefeld\n2,00 | 20 | Ohrensen, Hollenbeck\n2,50 | 25 | Bargstedt, Ahlerstedt, Issendorf, Kakerbeck, Kammerbusch, Bliedersdorf, Ruschwedel, Revenahe, Griemshorst\n3,50 | 30 | Ahrenswohlde, Ahrensmoor, Wangersen, Wiegersen, Ottendorf, Oersdorf, Brest, Helmste, Nottensdorf, Bokel, Postmoor, Doosthof, Klethen' };
 const DEFAULT_LOGO = window.DEFAULT_LOGO || '';
 let logoUrl = null;
@@ -875,10 +875,28 @@ async function helperCall(c){
   }
   showCall({ ...c, customers: hits.slice(0, 3) });
 }
+// iPhone & Co.: Anrufe vom Kassen-PC über ntfy.sh empfangen (nur Nummer + Uhrzeit)
+const NTFY = 'https://ntfy.sh';
+let pushES = null;
+function connectPush(){
+  if(pushES){ pushES.close(); pushES = null; }
+  if(!settings.callPush || !settings.ntfyTopic || !window.EventSource) return;
+  if(Store.mode !== 'server' && settings.callMonitor) return;   // dieses Gerät hört die FRITZ!Box selbst (Kassen-PC)
+  pushES = new EventSource(`${NTFY}/${encodeURIComponent(settings.ntfyTopic)}/sse`);
+  pushES.onmessage = e => { try { const m = JSON.parse(e.data); if(m.event && m.event !== 'message') return;
+    if(!m.time || m.time * 1000 < Date.now() - 120000) return;
+    const nr = /Anruf: (.*)/.exec(m.message || ''); if(!nr) return;
+    helperCall({ id:'n' + m.id, time:m.time * 1000, number: /\d/.test(nr[1]) ? nr[1].trim() : '', line:'' }); } catch {} };
+}
+document.addEventListener('visibilitychange', () => { if(!document.hidden && settings.callPush && (!pushES || pushES.readyState === 2)) connectPush(); });
+const newTopic = () => { const a = 'abcdefghjkmnpqrstuvwxyz23456789'; let t = 'songsinh-';
+  crypto.getRandomValues(new Uint8Array(14)).forEach(v => t += a[v % a.length]); return t; };
 function connectHelper(){
+  connectPush();
   if(helperES){ helperES.close(); helperES = null; }
   if(Store.mode === 'server' || !settings.callMonitor || !window.EventSource) return;
-  helperES = new EventSource(HELPER + '/events?host=' + encodeURIComponent(settings.fritzHost || 'fritz.box'));
+  helperES = new EventSource(HELPER + '/events?host=' + encodeURIComponent(settings.fritzHost || 'fritz.box')
+    + '&ntfy=' + encodeURIComponent(settings.callPush && settings.ntfyTopic ? settings.ntfyTopic : 'off'));
   helperES.addEventListener('call', e => { try { helperCall(JSON.parse(e.data)); } catch {} });
   helperES.addEventListener('update', e => { try { logCallLocal(JSON.parse(e.data)); } catch {} });
 }
@@ -892,10 +910,11 @@ function logCallLocal(c){
   if(!c || !c.time) return;
   const { customers, ...rest } = c, L = callLogLS(), i = L.findIndex(x => callKey(x) === callKey(c));
   if(i >= 0) Object.assign(L[i], rest); else L.unshift(rest);
-  try { localStorage.setItem('callLog', JSON.stringify(L.filter(x => x.time > Date.now() - 90 * 864e5).slice(0, 1500))); } catch {}
+  try { localStorage.setItem('callLog', JSON.stringify(L.filter(x => x.time > Date.now() - 864e5).slice(0, 1500))); } catch {}
   if($('#callDialog').open) renderCallLog();
 }
 async function loadCallLog(){
+  try { localStorage.setItem('callLog', JSON.stringify(callLogLS().filter(x => x.time > Date.now() - 864e5))); } catch {}
   const remote = Store.mode === 'server' ? ((await Store.callStatus().catch(() => null)) || {}).calls || []
     : ((await fetch(HELPER + '/log').then(r => r.json()).catch(() => null)) || {}).calls || [];
   const m = new Map();
@@ -933,10 +952,9 @@ const callOrd = c => { const cd = dig(c.number); return cd.length >= 5 && callOr
   && dig(o.phone) && (dig(o.phone).endsWith(cd) || cd.endsWith(dig(o.phone)))); };
 async function renderCallLog(){
   const all = await loadCallLog();
-  const from = dayStart(callRange), to = callRange === 1 ? dayStart(0) : Infinity;
-  const list = callRows = all.filter(c => c.time >= from && c.time < to);
+  const list = callRows = all.filter(c => c.time >= Date.now() - 864e5);   // Anrufe werden nach einem Tag gelöscht
   callCust = await custForNumbers([...new Set(list.map(c => c.number).filter(Boolean))]);
-  callOrders = (callRange === 0 ? await Store.history().catch(() => []) : []).filter(o => !o.storno);
+  callOrders = (await Store.history().catch(() => [])).filter(o => !o.storno);
   const ans = list.filter(c => c.answered).length, miss = list.filter(c => c.done && !c.answered).length;
   $('#callSum').textContent = `Anrufliste (${list.length} Anrufe${list.length ? ` · ${ans} angenommen · ${miss} verpasst` : ''})`;
   if(callSel >= list.length) callSel = 0;
@@ -944,10 +962,10 @@ async function renderCallLog(){
     const d = new Date(c.time), ord = callOrd(c);
     const st = c.line === 'Test' ? 'Test' : c.answered ? `✓ ${c.done ? mmss(c.dur || 0) : 'spricht'}` : c.done ? '✗ verpasst' : c.time > Date.now() - 120000 ? '📞 klingelt' : '';
     return `<tr data-ci="${i}" class="${i === callSel ? 'sel' : ''}${c.done && !c.answered && !ord ? ' missed' : ''}">
-      <td>${callRange > 1 ? d.toLocaleDateString('de-DE', { day:'2-digit', month:'2-digit' }) + ' ' : ''}${d.toLocaleTimeString('de-DE')}</td>
+      <td>${c.time < dayStart(0) ? 'gestern ' : ''}${d.toLocaleTimeString('de-DE')}</td>
       <td>${esc(c.line && c.line !== 'Test' ? c.line : '')}</td><td>${c.number ? esc(fmtNr(c.number)) : '<i>unterdrückt</i>'}</td>
       <td>${esc(netz(c.number))}</td><td>${st}${ord ? ' · 🧾' : ''}</td></tr>`; }).join('')
-    : `<tr><td colspan="5" class="muted">Keine Anrufe ${callRange === 0 ? 'heute' : callRange === 1 ? 'gestern' : 'in diesem Zeitraum'}.${
+    : `<tr><td colspan="5" class="muted">Keine Anrufe in den letzten 24 Stunden.${
         Store.mode !== 'server' && !settings.callMonitor ? ' Die Anruferkennung ist aus: Einstellungen → 📞 Anrufe.' : ''}</td></tr>`;
   renderCallDetail();
 }
@@ -1013,9 +1031,25 @@ $('#btnSettings').onclick = async () => {
   $('#modeInfo').textContent = Store.mode === 'server' ? '🟢 Server-Modus: Daten werden mit allen Geräten geteilt.' : '⚪ Lokal: Daten nur in diesem Browser.';
   const f = $('#setForm');
   Object.entries(settings).forEach(([k,v]) => { const el=f.elements[k]; if(!el) return; if(el.type==='checkbox') el.checked=!!v; else el.value=v; });
-  $('#logoPreview').src = logoSrc();
+  $('#logoPreview').src = logoSrc(); renderTopicQR();
   $('#setDialog').showModal();
 };
+// Kanal fürs iPhone: Link/QR-Code zum Übernehmen
+function renderTopicQR(){
+  const t = $('#setForm').elements.ntfyTopic.value.trim(), el = $('#topicQR');
+  if(!t || typeof qrcode !== 'function'){ el.innerHTML = ''; return; }
+  const url = location.origin + location.pathname + '?kanal=' + encodeURIComponent(t);
+  try { const q = qrcode(0, 'M'); q.addData(url); q.make();
+    el.innerHTML = `${q.createSvgTag(3, 0)}<div class="muted">Mit der iPhone-Kamera scannen: übernimmt den Kanal in die Kasse in Safari.<br>
+      Nutzt du die Kasse als App vom Home-Bildschirm, den Kanal dort in den Einstellungen von Hand eintragen: <b>${esc(t)}</b></div>`;
+  } catch { el.innerHTML = ''; }
+}
+$('#btnTopicNew').onclick = () => { const f = $('#setForm').elements;
+  if(f.ntfyTopic.value && !confirm('Neuer Kanal? Das iPhone muss danach den neuen Kanal bekommen.')) return;
+  f.ntfyTopic.value = newTopic(); f.callPush.checked = true; renderTopicQR(); };
+$('#setForm').elements.ntfyTopic.addEventListener('input', renderTopicQR);
+$('#setForm').elements.callPush.addEventListener('change', e => { const f = $('#setForm').elements;
+  if(e.target.checked && !f.ntfyTopic.value.trim()) f.ntfyTopic.value = newTopic(); renderTopicQR(); });
 $('#setTabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if(!b) return;
   document.querySelectorAll('#setDialog [data-tab]').forEach(x => x.classList.toggle('on', x.dataset.tab === b.dataset.tab)); });
 $('#logoFile').addEventListener('change', e => {
@@ -1120,6 +1154,10 @@ function toast(t){ const el=$('#toast'); el.textContent=t; el.classList.add('sho
     if(settings.phone === '04164 897725') up.phone = '04164 897724';
     if(settings.addr1 === 'Friedrich-Huth-Straße 2A') up.addr1 = 'Friedrich-Huth-Straße 2a';
     Object.assign(settings, up); Store.saveSettings(up).catch(() => {}); }
+  const kanal = new URLSearchParams(location.search).get('kanal');
+  if(kanal && /^[\w-]{8,64}$/.test(kanal)){ Object.assign(settings, { ntfyTopic:kanal, callPush:true });
+    Store.saveSettings({ ntfyTopic:kanal, callPush:true }).catch(() => {}); history.replaceState(null, '', location.pathname);
+    setTimeout(() => toast('📱 Anrufe vom Kassen-PC werden jetzt hier angezeigt'), 800); }
   logoUrl = await Store.getLogo().catch(() => null);
   applyBrand(); renderCategories(); renderDishes(); renderHead(); renderCart();
   document.body.classList.toggle('server-mode', Store.mode === 'server');

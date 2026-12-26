@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
 <title>Kasse</title>
-<link rel="stylesheet" href="style.css?v=1798302539">
+<link rel="stylesheet" href="style.css?v=1798302659">
 </head>
 <body>
 <div id="app">
@@ -22,6 +22,7 @@
     <button id="btnCats" class="ghost cats-toggle" title="Kategorien ein-/ausblenden"><span class="ico">☰</span><span class="lbl">Kategorien</span></button>
     <button id="btnPad" class="ghost pad-toggle" title="Ziffernblock ein/aus"><span class="ico">🔢</span><span class="lbl">Ziffernblock</span></button>
     <button id="btnHistory" class="ghost" title="Bestellungen heute"><span class="ico">📋</span><span class="lbl">Bestellungen heute</span></button>
+    <button id="btnCalls" class="ghost" title="Anrufliste"><span class="ico">📞</span><span class="lbl">Anrufliste</span><b id="callBadge" class="badge hidden"></b></button>
     <button id="btnSettings" class="ghost" title="Einstellungen"><span class="ico">⚙️</span><span class="lbl">Einstellungen</span></button>
   </header>
 
@@ -221,7 +222,7 @@
     <button data-start="lieferung"><span>🛵</span><b>Lieferung</b></button>
     <button data-start="tisch"><span>🍽</span><b>Tisch</b></button>
   </div>
-  <div class="start-more"><button data-go="btnHistory">📋 Bestellungen heute</button><button data-go="btnSettings">⚙️ Einstellungen</button></div>
+  <div class="start-more"><button data-go="btnHistory">📋 Bestellungen heute</button><button data-go="btnCalls">📞 Anrufliste</button><button data-go="btnSettings">⚙️ Einstellungen</button></div>
 </div>
 <button id="mobileBar" class="mobile-bar"><span id="mbCount">0 Artikel</span><b id="mbTotal">0,00 €</b><span id="mbLabel">Bestellung ›</span></button>
 <div id="print-area" aria-hidden="true"></div>
@@ -243,13 +244,13 @@
   </form>
 </dialog>
 
-<script src="menu.js?v=1798302539"></script>
+<script src="menu.js?v=1798302659"></script>
 <datalist id="placeList"><option>Harsefeld</option><option>Ohrensen</option><option>Hollenbeck</option><option>Ahlerstedt</option><option>Bargstedt</option><option>Bliedersdorf</option><option>Griemshorst</option><option>Issendorf</option><option>Kakerbeck</option><option>Kammerbusch</option><option>Revenahe</option><option>Ruschwedel</option><option>Ahrensmoor</option><option>Ahrenswohlde</option><option>Bokel</option><option>Brest</option><option>Doosthof</option><option>Helmste</option><option>Klethen</option><option>Nottensdorf</option><option>Oersdorf</option><option>Ottendorf</option><option>Postmoor</option><option>Wangersen</option><option>Wiegersen</option></datalist>
-<script src="kunden.js?v=1798302539"></script>
-<script src="store.js?v=1798302539"></script>
-<script src="logo.js?v=1798302539"></script>
-<script src="qr.js?v=1798302539"></script>
-<script src="epson.js?v=1798302539"></script>
-<script src="app.js?v=1798302539"></script>
+<script src="kunden.js?v=1798302659"></script>
+<script src="store.js?v=1798302659"></script>
+<script src="logo.js?v=1798302659"></script>
+<script src="qr.js?v=1798302659"></script>
+<script src="epson.js?v=1798302659"></script>
+<script src="app.js?v=1798302659"></script>
 </body>
 </html>

@@ -912,11 +912,12 @@ function logCallLocal(c){
   if(i >= 0) Object.assign(L[i], rest); else L.unshift(rest);
   try { localStorage.setItem('callLog', JSON.stringify(L.filter(x => x.time > Date.now() - 864e5).slice(0, 1500))); } catch {}
   if($('#callDialog').open) renderCallLog();
+  if(typeof updCallBadge === 'function') updCallBadge();
 }
 async function loadCallLog(){
   try { localStorage.setItem('callLog', JSON.stringify(callLogLS().filter(x => x.time > Date.now() - 864e5))); } catch {}
   const remote = Store.mode === 'server' ? ((await Store.callStatus().catch(() => null)) || {}).calls || []
-    : ((await fetch(HELPER + '/log').then(r => r.json()).catch(() => null)) || {}).calls || [];
+    : settings.callMonitor ? ((await fetch(HELPER + '/log').then(r => r.json()).catch(() => null)) || {}).calls || [] : [];
   const m = new Map();
   [...callLogLS(), ...remote].forEach(c => m.set(callKey(c), Object.assign(m.get(callKey(c)) || {}, c)));
   return [...m.values()].sort((a, b) => b.time - a.time);
@@ -991,6 +992,11 @@ const openCallLog = async () => { if($('#histDialog').open) $('#histDialog').clo
   callSel = 0; await renderCallLog(); $('#callDialog').showModal(); };
 $('#btnCallLog').onclick = openCallLog;
 $('#btnCallLog2').onclick = openCallLog;
+$('#btnCalls').onclick = openCallLog;
+// rote Zahl am Knopf: verpasste Anrufe der letzten 24 Stunden
+async function updCallBadge(){ const n = (await loadCallLog()).filter(c => c.time > Date.now() - 864e5 && c.done && !c.answered).length;
+  $('#callBadge').textContent = n; $('#callBadge').classList.toggle('hidden', !n); }
+setTimeout(updCallBadge, 1500); setInterval(updCallBadge, 600e3);
 $('#callRange').addEventListener('click', e => { const b = e.target.closest('[data-d]'); if(!b) return; callRange = +b.dataset.d; callSel = 0;
   $('#callRange').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); renderCallLog(); });
 $('#callList').addEventListener('click', e => { const tr = e.target.closest('tr[data-ci]'); if(!tr) return; callSel = +tr.dataset.ci; renderCallDetail(); });

@@ -10,7 +10,7 @@ const LS = { get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch
 const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const defaults = { name:M.restaurant?.name||'Restaurant', addr1:M.restaurant?.addr1||'', addr2:M.restaurant?.addr2||'',
   phone:M.restaurant?.phone||'', taxId:'', footer:'Vielen Dank für Ihren Besuch!', paper:'80', kitchenSize:'normal',
-  kitchenCopyPerCategory:true, clearAfterPrint:true, nextNo:1, showLogo:true, logoWidth:'25', minOrder:'10', mapsQR:true,
+  kitchenCopyPerCategory:true, clearAfterPrint:true, nextNo:1, showLogo:true, logoWidth:'25', minOrder:'10', mapsQR:true, lunchAlways:false,
   kitchenPrinter:IOS?'tpa':'epson', receiptPrinter:IOS?'tpa':'epson', epsonIp:'192.168.178.24', epsonCols:'42',
   callMonitor:false, fritzHost:'fritz.box' };
 const DEFAULT_LOGO = window.DEFAULT_LOGO || '';
@@ -28,12 +28,36 @@ const nrKey = v => String(v||'').toLowerCase().replace(/[\s.]/g, '');
 M.categories.forEach(cat => cat.items.forEach(it => { it._cat = cat; allItems.push(it); }));
 const groupsOf = it => (it.groups || []).map(g => typeof g === 'string' ? Object.assign({id:g}, M.groups[g]) : g).filter(g => g && g.choices);
 
+// ---------- Mittagsmenü nur zu Mittagszeiten (Di–Fr 11–15, Sa 12–15, nicht an Feiertagen) ----------
+const LUNCH_CAT = 'mittagsmenue';
+function holidaysNI(y){   // gesetzliche Feiertage Niedersachsen
+  const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),
+        h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),
+        mon=Math.floor((h+l-7*m+114)/31),day=((h+l-7*m+114)%31)+1;
+  const easter = new Date(y, mon-1, day), rel = n => { const x = new Date(easter); x.setDate(x.getDate()+n); return x; };
+  const key = x => `${x.getFullYear()}-${x.getMonth()+1}-${x.getDate()}`;
+  return new Set([new Date(y,0,1), rel(-2), rel(0), rel(1), new Date(y,4,1), rel(39), rel(49), rel(50),
+                  new Date(y,9,3), new Date(y,9,31), new Date(y,11,25), new Date(y,11,26)].map(key));
+}
+function isHoliday(d = new Date()){ return holidaysNI(d.getFullYear()).has(`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`); }
+function lunchOpen(d = new Date()){
+  if(settings.lunchAlways) return true;
+  const wd = d.getDay(), t = d.getHours()*60 + d.getMinutes();
+  if(isHoliday(d)) return false;
+  if(wd >= 2 && wd <= 5) return t >= 11*60 && t < 15*60;
+  if(wd === 6) return t >= 12*60 && t < 15*60;
+  return false;
+}
+const visibleCats = () => M.categories.filter(c => c.id !== LUNCH_CAT || lunchOpen());
+let lunchState = null;
+setInterval(() => { const now = lunchOpen(); if(now !== lunchState){ lunchState = now; if(!now && activeCat === LUNCH_CAT) activeCat = null; renderCategories(); renderDishes(); } }, 30000);
+
 // ---------- Kategorien & Gerichte ----------
 let activeCat = null;
 function renderCategories(){
   const nav = $('#categories');
   nav.innerHTML = `<button data-c="" class="${activeCat?'':'on'}">Alle</button>` +
-    M.categories.map(c => `<button data-c="${esc(c.id)}" class="${activeCat===c.id?'on':''}">${esc(c.name)}</button>`).join('');
+    visibleCats().map(c => `<button data-c="${esc(c.id)}" class="${activeCat===c.id?'on':''}">${esc(c.name)}</button>`).join('');
 }
 $('#categories').addEventListener('click', e => {
   const b = e.target.closest('button'); if(!b) return;
@@ -47,7 +71,8 @@ function priceLabel(it){
 }
 function renderDishes(){
   const q = $('#search').value.trim().toLowerCase();
-  const cats = M.categories.filter(c => !activeCat || c.id === activeCat);
+  lunchState = lunchOpen();
+  const cats = visibleCats().filter(c => !activeCat || c.id === activeCat);
   let html = '';
   cats.forEach(c => {
     const items = c.items.filter(it => !q || nrKey(it.nr)===nrKey(q) || (nrKey(q) && nrKey(it.nr).startsWith(nrKey(q))) || it.name.toLowerCase().includes(q));
@@ -69,6 +94,7 @@ $('#search').addEventListener('keydown', e => {
   const hit = (k && allItems.find(it => nrKey(it.nr) === k || (it.alias && nrKey(it.alias) === k))) || (preset && preset.it)
             || (document.querySelectorAll('.dish').length===1 && allItems[+$('.dish').dataset.id]);
   if(!hit) return;
+  if(hit._cat && hit._cat.id === LUNCH_CAT && !lunchOpen()){ toast(isHoliday() ? 'Heute Feiertag – kein Mittagsmenü' : 'Mittagsmenü nur Di–Fr 11–15 Uhr, Sa 12–15 Uhr'); return; }
   e.target.value=''; renderDishes();
   if(hit.mod){ addLine(hit, [], '', 1); return; }   // Wunsch-Kürzel → sofort ans letzte Gericht
   setTimeout(() => openItem(hit, null, true, preset && preset.it === hit ? preset : null), 0);   // per Nummer → Menge abfragen
@@ -586,6 +612,7 @@ $('#setDialog').addEventListener('close', () => {
   if(String(settings.nextNo) === shownNextNo) delete payload.nextNo;   // Zähler nicht versehentlich zurücksetzen
   Store.saveSettings(payload).then(() => toast('Gespeichert')).catch(e => alert('Nicht gespeichert: ' + e.message));
   applyBrand();
+  if(!lunchOpen() && activeCat === LUNCH_CAT) activeCat = null; renderCategories(); renderDishes();
 });
 $('#btnEpsonFind').onclick = async () => {
   const st = $('#epsonStatus');

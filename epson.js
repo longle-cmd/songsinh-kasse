@@ -101,7 +101,7 @@ async function receipt(o, S, logoSrc){
   b.style();
   cust(b, o); vb(b, o);
   b.feed(1);
-  two(b, 'Datum:', d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'2-digit'}) + '   ' + uhr(d) + ' Uhr');
+  b.style(); lr(b, 'Datum:', d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'2-digit'}) + '   ' + uhr(d) + ' Uhr');   // rechtsbündig, passt immer in eine Zeile
   if(o.type === 'tisch') two(b, 'Tisch:', String(o.table || '-'), true);
   sec(b, 'RECHNUNG' + (o.type === 'abholung' ? ' - Abholung' : o.type === 'lieferung' ? ' - Lieferung' : ''));
   o.items.forEach(l => {
@@ -110,19 +110,19 @@ async function receipt(o, S, logoSrc){
     const pre = String(l.qty).padEnd(2) + ' ' + (l.nr ? `(${l.nr}) ` : '');
     wrap(pre + l.name, b.cols - right.length - 1).forEach((t, i) => b.style().text(i ? '   ' + t : t + ' '.repeat(Math.max(1, b.cols - t.length - right.length)) + right));
     l.opts.filter(x => !(x.hideKitchen && !x.price)).forEach(x => lr(b, ((/^(\d{3})\b/.exec(x.short || '') || [])[1] ? /^(\d{3})/.exec(x.short)[1] + ' ' : '') + x.name + (x.price ? ` (${x.price>0?'+':''}${money(x.price)})` : ''), '', '      '));
-    if(l.qty > 1) b.text(`      a ${money(l.unit)}`);
+    if(l.qty > 1) b.text(`      je ${money(l.unit)} EUR`);
   });
   b.line();
   const sum = o.items.reduce((s,l)=>s+l.unit*l.qty, 0);
-  b.style({ bold:true, h:2 }); lr(b, 'Rechnungsbetrag', money(sum) + ' EUR');
-  b.style();
+  b.style({ bold:true }); lr(b, 'Rechnungsbetrag', money(sum) + ' EUR');
+  b.style().feed(1);
   if(o.type === 'abholung' && o.card) b.style({ bold:true }).text('Zahlung: Kartenzahlung').style();
   const byTax = {}; o.items.forEach(l => byTax[l.tax] = (byTax[l.tax]||0) + l.unit*l.qty);
   Object.keys(byTax).sort((a, c) => c - a).forEach(r => { const br = byTax[r], n = br/(1+r/100);
     lr(b, `${r}% MwSt. (${TAXL(r)})`, `${money(br).padStart(8)} EUR ${money(br-n).padStart(7)} EUR`); });
   const maps = S.mapsQR !== false && window.mapsURL && window.mapsURL(o);
   if(maps){ b.feed(1); b.qr(maps); }
-  b.style({ align:'center' });
+  b.style({ align:'center' }).feed(1);
   if(S.taxId) b.text('Steuernummer  ' + S.taxId);
   wrap(S.footer, b.cols).forEach(l => b.text(l));
   return b.cut().xml();

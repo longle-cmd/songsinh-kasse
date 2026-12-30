@@ -782,6 +782,14 @@ async function renderHist(){
       <button type="button" data-no="${o.no}" data-k="again">↻ Wiederholen</button><button type="button" data-no="${o.no}" data-k="del" class="danger">🗑 Löschen</button></div></div>`; }).join('')
       + `<p><b>Gesamt heute: ${eur(sum)}</b> (${ok.length} Bestellungen${st ? `, ${st} storniert` : ''})</p>` : '<p class="muted">Heute noch keine Bestellungen gedruckt.</p>';
 }
+$('#btnHistClear').onclick = async () => {
+  const list = await Store.history().catch(() => []);
+  if(!list.length) return toast('Keine Bestellungen vorhanden');
+  if(!confirm(`Alle ${list.length} Bestellungen von heute endgültig löschen?\nSie verschwinden ganz aus dem Verlauf und der Tagessumme.`)) return;
+  for(const o of list) await Store.unarchive(o).catch(() => {});
+  if(order._no) resetOrder();
+  await renderHist(); toast(`${list.length} Bestellungen gelöscht`);
+};
 $('#btnHistory').onclick = async () => { await renderHist(); $('#histDialog').showModal(); };
 // Bestellung aus dem Verlauf in die Eingabe holen: „Ändern“ behält die Nummer, „Wiederholen“ wird eine neue Bestellung
 function loadOrder(o, keepNo){

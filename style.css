@@ -660,3 +660,4 @@ dialog .dlg-x:hover{background:var(--line)}
 @media (min-width:701px){ .new-btn .ico{display:inline;margin-right:.3rem} }
 @media (max-width:700px){ #btnCust{display:inline-flex} }
 .when-row button[data-m="0"]{flex:0 0 auto;padding:0 .5rem}
+#btnHistClear{color:var(--accent)}

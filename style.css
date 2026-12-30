@@ -627,7 +627,7 @@ dialog#custDialog[open]{display:flex;flex-direction:column}
   #btnCust{display:none}
   dialog#callDialog,dialog#custDialog{width:100%;max-width:none;margin:auto 0 0;height:92dvh}
   #callDialog form,#custDialog form{padding:.8rem .8rem max(.8rem, env(safe-area-inset-bottom))}
-  .ctab th:nth-child(2),.ctab td:nth-child(2),.ctab th:nth-child(4),.ctab td:nth-child(4){display:none}
+  /* Anrufliste: Uhrzeit, Rufnummer, Kunde – alle sichtbar */
   .cstab th:nth-child(2),.cstab td:nth-child(2),.cstab th:nth-child(4),.cstab td:nth-child(4){display:table-cell}
   .ctab td{white-space:normal}
   .cl-actions{display:grid;grid-template-columns:1fr 1fr;gap:.4rem}
@@ -675,3 +675,21 @@ dialog .dlg-x:hover{background:var(--line)}
 @media (max-width:700px){ .pr-row{grid-template-columns:2.6rem 1fr 4.6rem auto;font-size:.92rem} .pr-row>:last-child{grid-column:2 / -1;justify-self:end} .pr-row>span:last-child:empty{display:none} }
 .set-tabs button{font-size:.86rem;padding:.45rem .3rem}
 .np-hit .np-ok{color:#8ee39a;font-weight:700}
+/* Einzeln drucken nur bei Bedarf */
+.actions .single{display:none}
+.actions.more .single{display:block}
+.actions .print-more{grid-column:1 / -1;font-size:.85rem;padding:.3rem;color:var(--muted);border:none;background:none}
+/* Tisch seltener → schmaler, ans Ende */
+#orderType .t-small{flex:0 0 auto;padding-left:.8rem;padding-right:.8rem}
+/* Warenkorb: ganze Namen, Beilagen/Wünsche gut lesbar */
+.cart .t{-webkit-line-clamp:unset;display:block}
+.cart .o{font-size:.92rem;color:var(--ink);font-weight:600}
+.cart .t{overflow:visible;text-overflow:clip;hyphens:auto;overflow-wrap:break-word}
+.cart .t{hyphens:manual}
+/* Schmaler Warenkorb (Surface mit Ziffernblock): Name über die ganze Breite, darunter −/+ und Preis */
+.cart{container-type:inline-size}
+@container (max-width:340px){
+  .cart li{grid-template-columns:auto 1fr;grid-template-areas:"t t" "o o" "q p";row-gap:.2rem}
+  .cart .t{grid-area:t}.cart .o{grid-area:o;margin-top:0}.cart .q{grid-area:q}.cart .p{grid-area:p;justify-self:end}
+  .cart .q button{width:2rem;height:2rem}
+}

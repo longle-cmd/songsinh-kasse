@@ -781,6 +781,7 @@ const run = kinds => async () => {
   const ok = await doPrint(o, kinds);
   if(ok && kinds.length > 1 && settings.clearAfterPrint){ resetOrder(); document.body.classList.remove('show-order'); if(MOBILE.matches) setPad(true); }
 };
+$('#btnPrintMore').onclick = () => { const on = $('.actions').classList.toggle('more'); $('#btnPrintMore').textContent = on ? 'Einzeln drucken ▴' : 'Einzeln drucken ▾'; };
 $('#btnReceipt').onclick = run(['receipt']);
 $('#btnKitchen').onclick = run(['kitchen']);
 $('#btnBoth').onclick = run(['kitchen','receipt']);
@@ -998,9 +999,9 @@ async function renderCallLog(){
     const d = new Date(c.time), ord = callOrd(c);
     return `<tr data-ci="${i}" class="${i === callSel ? 'sel' : ''}${c.done && !c.answered && !ord ? ' missed' : ''}">
       <td>${c.time < dayStart(0) ? 'gestern ' : ''}${d.toLocaleTimeString('de-DE')}</td>
-      <td>${esc(c.line && c.line !== 'Test' ? c.line : '')}</td><td>${c.number ? esc(fmtNr(c.number)) : '<i>unterdrückt</i>'}${ord ? ' <span title="hat bestellt">🧾</span>' : ''}</td>
-      <td>${esc(netz(c.number))}</td></tr>`; }).join('')
-    : `<tr><td colspan="4" class="muted">Keine Anrufe in den letzten 24 Stunden.${
+      <td>${c.number ? esc(fmtNr(c.number)) : '<i>unterdrückt</i>'}${ord ? ' <span title="hat bestellt">🧾</span>' : ''}</td>
+      <td>${esc((callCust[c.number] || [])[0]?.name || (c.number ? '–' : ''))}</td></tr>`; }).join('')
+    : `<tr><td colspan="3" class="muted">Keine Anrufe in den letzten 24 Stunden.${
         Store.mode !== 'server' && !settings.callMonitor && !settings.callPush ? ' Die Anruferkennung ist aus: Einstellungen → 📞 Anrufe.' : ''}</td></tr>`;
   renderCallDetail();
 }
@@ -1023,8 +1024,6 @@ function renderCallDetail(){
 }
 const openCallLog = async () => { if($('#histDialog').open) $('#histDialog').close(); if($('#setDialog').open) $('#setDialog').close();
   callSel = 0; await renderCallLog(); $('#callDialog').showModal(); };
-$('#btnCallLog').onclick = openCallLog;
-$('#btnCallLog2').onclick = openCallLog;
 $('#btnCalls').onclick = openCallLog;
 // rote Zahl am Knopf: verpasste Anrufe der letzten 24 Stunden
 async function updCallBadge(){ const n = (await loadCallLog()).filter(c => c.time > Date.now() - 864e5 && c.done && !c.answered).length;

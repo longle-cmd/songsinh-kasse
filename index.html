@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
 <title>Kasse</title>
-<link rel="stylesheet" href="style.css?v=1798647771">
+<link rel="stylesheet" href="style.css?v=1798648543">
 </head>
 <body>
 <div id="app">
@@ -34,9 +34,9 @@
    <div class="order-scroll">
     <div class="order-head">
       <div class="seg" id="orderType">
-        <button data-type="tisch" class="on">Tisch</button>
-        <button data-type="abholung">Abholung</button>
         <button data-type="lieferung">Lieferung</button>
+        <button data-type="abholung">Abholung</button>
+        <button data-type="tisch" class="on t-small">Tisch</button>
       </div>
       <input id="tableNo" placeholder="Tisch-Nr." inputmode="numeric">
       <div id="custBox" class="cust-box hidden">
@@ -73,8 +73,9 @@
     </div>
     <div class="actions">
       <button id="btnBoth" class="primary">🖨 Küche + Rechnung drucken</button>
-      <button id="btnKitchen">Nur Küchenzettel</button>
-      <button id="btnReceipt">Nur Rechnung</button>
+      <button type="button" id="btnPrintMore" class="ghost print-more">Einzeln drucken ▾</button>
+      <button id="btnKitchen" class="single">Nur Küchenzettel</button>
+      <button id="btnReceipt" class="single">Nur Rechnung</button>
       <button id="btnClear" class="ghost danger">🗑 Bestellung löschen</button>
     </div>
    </div>
@@ -200,7 +201,6 @@
         <p class="muted" style="margin:0">Über den Dienst ntfy.sh gehen nur Rufnummer und Uhrzeit, keine Namen oder Adressen. Der Kunde wird auf dem iPhone in dessen Kundendatei gesucht.
           Mitteilung auch bei geschlossener Kasse: App <b>ntfy</b> aus dem App Store installieren und denselben Kanal abonnieren.</p>
       </fieldset>
-      <button type="button" id="btnCallLog2" class="ghost">📞 Anrufliste anzeigen</button>
       <div class="row-inline"><input id="callTestNo" placeholder="Nummer zum Testen" inputmode="tel" style="max-width:200px"><button type="button" id="btnCallTest" class="ghost">Anruf simulieren</button><span id="callStatus" class="muted"></span></div>
     </section>
     <div class="dlg-actions">
@@ -213,7 +213,7 @@
 <!-- Verlauf -->
 <dialog id="histDialog">
   <form method="dialog">
-    <h2 class="h-row">Bestellungen heute <button type="button" id="btnCallLog" class="ghost">📞 Anrufliste</button></h2>
+    <h2>Bestellungen heute</h2>
     <div id="histList"></div>
     <div class="dlg-actions">
       <button type="button" id="btnHistClear" class="ghost danger" style="margin-right:auto">🗑 Alle Bestellungen löschen</button>
@@ -261,7 +261,7 @@
     <h2>📞 Anrufliste</h2>
     <div class="seg hidden" id="callRange"><button type="button" data-d="0" class="on">Heute</button></div>
     <div id="callSum" class="muted"></div>
-    <div class="ctab-wrap"><table class="ctab"><thead><tr><th>Uhrzeit</th><th>Leitung</th><th>Rufnummer</th><th>Netz</th></tr></thead><tbody id="callList"></tbody></table></div>
+    <div class="ctab-wrap"><table class="ctab"><thead><tr><th>Uhrzeit</th><th>Rufnummer</th><th>Kunde</th></tr></thead><tbody id="callList"></tbody></table></div>
     <div id="callDetail" class="cdetail"></div>
     <div class="dlg-actions cl-actions">
       <button type="button" id="callClear" class="ghost danger">Anrufliste löschen</button>
@@ -272,13 +272,13 @@
   </form>
 </dialog>
 
-<script src="menu.js?v=1798647771"></script>
+<script src="menu.js?v=1798648543"></script>
 <datalist id="placeList"><option>Harsefeld</option><option>Ohrensen</option><option>Hollenbeck</option><option>Ahlerstedt</option><option>Bargstedt</option><option>Bliedersdorf</option><option>Griemshorst</option><option>Issendorf</option><option>Kakerbeck</option><option>Kammerbusch</option><option>Revenahe</option><option>Ruschwedel</option><option>Ahrensmoor</option><option>Ahrenswohlde</option><option>Bokel</option><option>Brest</option><option>Doosthof</option><option>Helmste</option><option>Klethen</option><option>Nottensdorf</option><option>Oersdorf</option><option>Ottendorf</option><option>Postmoor</option><option>Wangersen</option><option>Wiegersen</option></datalist>
-<script src="kunden.js?v=1798647771"></script>
-<script src="store.js?v=1798647771"></script>
-<script src="logo.js?v=1798647771"></script>
-<script src="qr.js?v=1798647771"></script>
-<script src="epson.js?v=1798647771"></script>
-<script src="app.js?v=1798647771"></script>
+<script src="kunden.js?v=1798648543"></script>
+<script src="store.js?v=1798648543"></script>
+<script src="logo.js?v=1798648543"></script>
+<script src="qr.js?v=1798648543"></script>
+<script src="epson.js?v=1798648543"></script>
+<script src="app.js?v=1798648543"></script>
 </body>
 </html>

@@ -201,12 +201,7 @@ $('#search').addEventListener('keydown', e => {
   if(hit.mod){ addLine(hit, [], '', 1); return; }   // Wunsch-Kürzel → sofort ans letzte Gericht
   if(hit._cat.id === 'lieferkosten'){ addLine(hit, [], '', 1); $('#search').value=''; renderDishes(); return; }   // Lieferkosten ohne Dialog
   const pr = preset && preset.it === hit ? preset : null;
-  // Direkt in den Warenkorb, wenn nichts gewählt werden muss (Beilage ist vorbelegt, z. B. Reis); sonst Fenster
-  const must = groupsOf(hit).map((g, gi) => ({ g, gi })).filter(({ g, gi }) => g.type !== 'multi' && g.required !== false && !g.preselect && !(pr && pr.gi === gi));
-  if(!must.length){
-    const opts = []; groupsOf(hit).forEach((g, gi) => { if(g.type === 'multi') return; if(pr && pr.gi === gi) opts.push({ g:gi, c:pr.ci }); else if(g.preselect || g.required !== false) opts.push({ g:gi, c:0 }); });
-    addLine(hit, opts, '', sq.n || 1); return; }
-  setTimeout(() => openItem(hit, null, true, pr, sq.n), 0);   // Auswahl nötig → Fenster
+  setTimeout(() => openItem(hit, null, true, pr, sq.n), 0);   // per Nummer → Anzahl bestätigen (Enter)
 });
 $('#dishes').addEventListener('click', e => { const b = e.target.closest('.dish'); if(b) openItem(allItems[+b.dataset.id]); });
 

@@ -10,9 +10,17 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
 <title>Kasse</title>
-<link rel="stylesheet" href="style.css?v=1798648543">
+<link rel="stylesheet" href="style.css?v=1798648884">
 </head>
 <body>
+<dialog id="lockDialog">
+  <form id="lockForm">
+    <h2>🔒 Kasse gesperrt</h2>
+    <input type="password" id="lockPw" placeholder="Passwort" autocomplete="current-password" required>
+    <p id="lockErr" class="lock-err"></p>
+    <div class="dlg-actions"><button type="button" id="lockForgot" class="ghost">Passwort vergessen?</button><button class="primary">Öffnen</button></div>
+  </form>
+</dialog>
 <div id="app">
   <header class="topbar">
     <div class="brand" id="brandName">Kasse</div>
@@ -141,6 +149,13 @@
         <label>Eigenes Logo (PNG/JPG)<input type="file" id="logoFile" accept="image/*"></label>
         <button type="button" id="logoReset" class="ghost">Standard-Logo</button>
       </div></div>
+      </fieldset>
+      <fieldset class="lock-box"><legend>🔒 Passwort für dieses Gerät</legend>
+        <p id="lockState" class="muted" style="margin:0"></p>
+        <div class="lock-f"><input type="password" id="lockNew1" placeholder="Neues Passwort" autocomplete="new-password">
+        <input type="password" id="lockNew2" placeholder="Passwort wiederholen" autocomplete="new-password"></div>
+        <div class="lock-f"><button type="button" id="lockSet">Passwort setzen</button><button type="button" id="lockOff" class="ghost danger">Passwort entfernen</button></div>
+        <p class="muted" style="margin:0;font-size:.85rem">Das Passwort gilt nur für dieses Gerät. Am PC und am iPhone jeweils einzeln setzen.</p>
       </fieldset>
     </section>
     <section class="set-tab" data-tab="druck">
@@ -272,13 +287,13 @@
   </form>
 </dialog>
 
-<script src="menu.js?v=1798648543"></script>
+<script src="menu.js?v=1798648884"></script>
 <datalist id="placeList"><option>Harsefeld</option><option>Ohrensen</option><option>Hollenbeck</option><option>Ahlerstedt</option><option>Bargstedt</option><option>Bliedersdorf</option><option>Griemshorst</option><option>Issendorf</option><option>Kakerbeck</option><option>Kammerbusch</option><option>Revenahe</option><option>Ruschwedel</option><option>Ahrensmoor</option><option>Ahrenswohlde</option><option>Bokel</option><option>Brest</option><option>Doosthof</option><option>Helmste</option><option>Klethen</option><option>Nottensdorf</option><option>Oersdorf</option><option>Ottendorf</option><option>Postmoor</option><option>Wangersen</option><option>Wiegersen</option></datalist>
-<script src="kunden.js?v=1798648543"></script>
-<script src="store.js?v=1798648543"></script>
-<script src="logo.js?v=1798648543"></script>
-<script src="qr.js?v=1798648543"></script>
-<script src="epson.js?v=1798648543"></script>
-<script src="app.js?v=1798648543"></script>
+<script src="kunden.js?v=1798648884"></script>
+<script src="store.js?v=1798648884"></script>
+<script src="logo.js?v=1798648884"></script>
+<script src="qr.js?v=1798648884"></script>
+<script src="epson.js?v=1798648884"></script>
+<script src="app.js?v=1798648884"></script>
 </body>
 </html>

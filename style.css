@@ -693,3 +693,11 @@ dialog .dlg-x:hover{background:var(--line)}
   .cart .t{grid-area:t}.cart .o{grid-area:o;margin-top:0}.cart .q{grid-area:q}.cart .p{grid-area:p;justify-self:end}
   .cart .q button{width:2rem;height:2rem}
 }
+/* Passwortsperre */
+dialog#lockDialog{width:min(360px,92vw)}
+dialog#lockDialog::backdrop{background:rgba(30,28,25,.96)}
+#lockForm{display:flex;flex-direction:column;gap:.6rem}
+#lockPw{font-size:1.2rem;padding:.7rem}
+.lock-err{color:var(--accent);margin:0;min-height:1.2em;font-weight:600}
+.lock-f{display:flex;gap:.4rem;flex-wrap:wrap}.lock-f>*{flex:1 1 10rem}
+dialog#lockDialog::backdrop{background:#1e1c19 !important;backdrop-filter:blur(12px)}

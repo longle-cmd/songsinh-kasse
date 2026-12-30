@@ -1057,6 +1057,52 @@ $('#callClear').onclick = async () => {
   callSel = 0; renderCallLog();
 };
 
+// ---------- Passwortsperre (pro Gerät) ----------
+// Gespeichert wird nur ein Prüfwert (SHA-256 mit Zufallssalz), nie das Passwort selbst.
+function sha256(str){
+  const K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+    0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+    0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+    0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+  const b = Array.from(new TextEncoder().encode(str)), l = b.length * 8;
+  b.push(0x80); while(b.length % 64 !== 56) b.push(0);
+  for(let i = 7; i >= 0; i--) b.push(i > 3 ? 0 : (l >>> (i * 8)) & 255);
+  let h = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+  const r = (x, n) => (x >>> n) | (x << (32 - n));
+  for(let o = 0; o < b.length; o += 64){
+    const w = []; for(let i = 0; i < 16; i++) w[i] = (b[o+i*4] << 24) | (b[o+i*4+1] << 16) | (b[o+i*4+2] << 8) | b[o+i*4+3];
+    for(let i = 16; i < 64; i++){ const s0 = r(w[i-15],7) ^ r(w[i-15],18) ^ (w[i-15] >>> 3), s1 = r(w[i-2],17) ^ r(w[i-2],19) ^ (w[i-2] >>> 10); w[i] = (w[i-16] + s0 + w[i-7] + s1) | 0; }
+    let [A,B,C,D,E,F,G,H] = h;
+    for(let i = 0; i < 64; i++){ const t1 = (H + (r(E,6) ^ r(E,11) ^ r(E,25)) + ((E & F) ^ (~E & G)) + K[i] + w[i]) | 0, t2 = ((r(A,2) ^ r(A,13) ^ r(A,22)) + ((A & B) ^ (A & C) ^ (B & C))) | 0;
+      H = G; G = F; F = E; E = (D + t1) | 0; D = C; C = B; B = A; A = (t1 + t2) | 0; }
+    h = h.map((v, i) => (v + [A,B,C,D,E,F,G,H][i]) | 0);
+  }
+  return h.map(v => (v >>> 0).toString(16).padStart(8, '0')).join('');
+}
+const lockGet = () => LS.get('lock', null);
+const lockHash = (pw, salt) => { let x = salt + pw; for(let i = 0; i < 2000; i++) x = sha256(x + salt); return x; };
+function lockCheck(){
+  const L = lockGet(); if(!L || sessionStorage.getItem('unlocked') === L.h) return;
+  $('#lockPw').value = ''; $('#lockErr').textContent = ''; $('#lockDialog').showModal(); setTimeout(() => $('#lockPw').focus(), 50);
+}
+$('#lockDialog').addEventListener('cancel', e => e.preventDefault());   // Esc schließt die Sperre nicht
+$('#lockForm').addEventListener('submit', e => { e.preventDefault();
+  const L = lockGet(); if(!L) return $('#lockDialog').close();
+  if(lockHash($('#lockPw').value, L.s) === L.h){ sessionStorage.setItem('unlocked', L.h); $('#lockDialog').close(); }
+  else { $('#lockErr').textContent = 'Falsches Passwort'; $('#lockPw').select(); } });
+$('#lockForgot').onclick = () => {
+  if(!confirm('Passwort vergessen?\n\nZum Entsperren muss die Kasse auf diesem Gerät zurückgesetzt werden: Bestellungen, Kunden, Anrufe und Einstellungen auf diesem Gerät werden gelöscht. Die Kundendatei kannst du danach neu importieren.\n\nJetzt zurücksetzen?')) return;
+  if(!confirm('Wirklich alles auf diesem Gerät löschen?')) return;
+  localStorage.clear(); sessionStorage.clear(); try { indexedDB.databases?.().then(l => l.forEach(d => indexedDB.deleteDatabase(d.name))); } catch {}
+  location.reload(); };
+function lockRender(){ $('#lockState').textContent = lockGet() ? '✅ Passwort ist gesetzt. Beim Öffnen der Kasse wird danach gefragt.' : 'Kein Passwort gesetzt – die Kasse öffnet sich ohne Abfrage.'; $('#lockOff').disabled = !lockGet(); }
+$('#lockSet').onclick = () => { const a = $('#lockNew1').value, b = $('#lockNew2').value;
+  if(a.length < 4) return alert('Bitte mindestens 4 Zeichen.'); if(a !== b) return alert('Die beiden Passwörter sind nicht gleich.');
+  const s = Array.from(crypto.getRandomValues(new Uint8Array(16)), x => x.toString(16).padStart(2, '0')).join(''), h = lockHash(a, s);
+  LS.set('lock', { s, h }); sessionStorage.setItem('unlocked', h); $('#lockNew1').value = $('#lockNew2').value = ''; lockRender(); toast('🔒 Passwort gesetzt'); };
+$('#lockOff').onclick = () => { if(!confirm('Passwort für dieses Gerät entfernen?')) return; localStorage.removeItem('lock'); lockRender(); toast('Passwort entfernt'); };
+lockCheck();
+
 // ---------- Erweiterte Kundensuche ----------
 let csIndex = null, csRows = [], csSel = 0, csSort = { k:'no', dir:1 }, csTimer = null;
 const csDate = s => { const m = /(\d{1,2})\.(\d{1,2})\.(\d{2,4})/.exec(s || ''); return m ? new Date(+(m[3].length === 2 ? '20' + m[3] : m[3]), m[2] - 1, +m[1]).getTime() : 0; };
@@ -1141,7 +1187,7 @@ $('#btnSettings').onclick = async () => {
   $('#modeInfo').textContent = Store.mode === 'server' ? '🟢 Server-Modus: Daten werden mit allen Geräten geteilt.' : '⚪ Lokal: Daten nur in diesem Browser.';
   const f = $('#setForm');
   Object.entries(settings).forEach(([k,v]) => { const el=f.elements[k]; if(!el) return; if(el.type==='checkbox') el.checked=!!v; else el.value=v; });
-  $('#logoPreview').src = logoSrc(); renderTopicQR();
+  $('#logoPreview').src = logoSrc(); renderTopicQR(); lockRender();
   prDraft = {}; $('#prSearch').value = ''; renderPrices();
   $('#setDialog').showModal();
 };
@@ -1314,7 +1360,7 @@ function toast(t){ const el=$('#toast'); el.textContent=t; el.classList.add('sho
   document.body.classList.toggle('server-mode', Store.mode === 'server');
   Store.onCall(showCall, logCallLocal); connectHelper();
 // Erster Start: Küchenzettel geht auf den Epson, aber noch keine IP → Einstellungen öffnen
-if([settings.kitchenPrinter, settings.receiptPrinter].includes('epson') && !settings.epsonIp){
+if([settings.kitchenPrinter, settings.receiptPrinter].includes('epson') && !settings.epsonIp && !$('#lockDialog').open){
   await $('#btnSettings').onclick();
   $('#epsonStatus').textContent = '← Bitte die IP-Adresse des Epson TM-T88VI eintragen (Küchenzettel).';
   $('#setForm').elements.epsonIp.focus();

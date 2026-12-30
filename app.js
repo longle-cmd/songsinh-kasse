@@ -105,11 +105,13 @@ function renderDishes(){
   else { $('#npIn').textContent = raw || '';
   $('#npIn').classList.toggle('empty', !raw);
   const sqn = splitQty(raw).n, pre = sqn ? `<b>${sqn}×</b> ` : '';
-  $('#npHit').innerHTML = !raw ? 'Nummer eintippen' : sqn && !q ? `${sqn}× – jetzt Nummer eintippen` : sel ? `${pre}<b>${esc(sel.name)}</b> · ${priceLabel(sel)}`
+  $('#npHit').innerHTML = !raw ? (padMsg && Date.now() - padMsg.t < 6000 ? `<span class="np-ok">${esc(padMsg.txt)}</span>` : 'Nummer eintippen') : sqn && !q ? `${sqn}× – jetzt Nummer eintippen` : sel ? `${pre}<b>${esc(sel.name)}</b> · ${priceLabel(sel)}`
     : html ? 'Gericht antippen oder weiter tippen' : '<span class="warn">Keine Nummer gefunden</span>'; }
   const s = $('#dishes .dish.sel'); if(s) s.scrollIntoView({ block: padOn() ? 'start' : 'nearest' }); else $('#dishes').scrollTop = 0;
 }
 let selMoved = false;
+var padMsg = null;   // letzte Buchung kurz in der schwarzen Anzeige zeigen
+function padNote(txt){ padMsg = { txt, t:Date.now() }; if(!padOn()) toast(txt); if(!padField()) renderDishes(); clearTimeout(padNote._t); padNote._t = setTimeout(() => { if(!$('#search').value && !padField()) renderDishes(); }, 6100); }
 function moveSel(d){
   const list = [...document.querySelectorAll('#dishes .dish')]; if(!list.length) return;
   let i = list.findIndex(b => b.classList.contains('sel'));
@@ -163,6 +165,7 @@ $('#numpad .np-keys').addEventListener('click', e => {
   if(k === 'ok'){ s.dispatchEvent(new KeyboardEvent('keydown', { key:'Enter', bubbles:true, cancelable:true })); if(f) setTimeout(updPadDisplay, 50); return; }
   if(k === 'abc'){ if(!f) setPad(false); s.focus(); return; }
   if(k === '×' && (f || !/^\d{1,2}$/.test(s.value.trim()))){ toast('Erst Menge, dann × und Nummer: z. B. 3 × 54'); return; }
+  if(k === 'bs' && !f && !s.value){ undoLast(); return; }
   s.value = k === 'bs' ? s.value.slice(0, -1) : s.value + k;
   s.dispatchEvent(new Event('input', { bubbles:true }));
   if(f){ if(document.activeElement !== f && !MOBILE.matches) f.focus(); updPadDisplay(); setTimeout(updPadDisplay, 300); }
@@ -177,8 +180,13 @@ const TOUCH = navigator.maxTouchPoints > 0 || matchMedia('(pointer:coarse)').mat
 if(MOBILE.matches) setPad(true); else setPad(localStorage.getItem('numpad') ? localStorage.getItem('numpad') === '1' : TOUCH);
 $('#search').addEventListener('keydown', e => {
   if(e.key === 'ArrowDown' || e.key === 'ArrowUp'){ e.preventDefault(); moveSel(e.key === 'ArrowDown' ? 1 : -1); return; }
+  if(e.key === 'Backspace' && !e.target.value && !e.repeat){ e.preventDefault(); undoLast(); return; }
   if(e.key !== 'Enter') return;
   e.preventDefault();
+  if(!e.target.value.trim() && !selMoved){   // Enter bei leerer Anzeige = Küche + Rechnung drucken
+    if(!order.items.length){ padNote('Erst Gerichte eintippen'); return; }
+    if(printing) return;
+    padNote('🖨 Wird gedruckt …'); $('#btnBoth').click(); return; }
   const sq = splitQty(e.target.value), q = sq.q.trim().toLowerCase();
   const k = nrKey(q);
   // Nummer einer Sorte/Größe (z. B. 401 = Ente mittel) → Gericht mit dieser Auswahl öffnen
@@ -192,7 +200,13 @@ $('#search').addEventListener('keydown', e => {
   e.target.value=''; renderDishes();
   if(hit.mod){ addLine(hit, [], '', 1); return; }   // Wunsch-Kürzel → sofort ans letzte Gericht
   if(hit._cat.id === 'lieferkosten'){ addLine(hit, [], '', 1); $('#search').value=''; renderDishes(); return; }   // Lieferkosten ohne Dialog
-  setTimeout(() => openItem(hit, null, true, preset && preset.it === hit ? preset : null, sq.n), 0);   // per Nummer → Menge abfragen
+  const pr = preset && preset.it === hit ? preset : null;
+  // Direkt in den Warenkorb, wenn nichts gewählt werden muss (Beilage ist vorbelegt, z. B. Reis); sonst Fenster
+  const must = groupsOf(hit).map((g, gi) => ({ g, gi })).filter(({ g, gi }) => g.type !== 'multi' && g.required !== false && !g.preselect && !(pr && pr.gi === gi));
+  if(!must.length){
+    const opts = []; groupsOf(hit).forEach((g, gi) => { if(g.type === 'multi') return; if(pr && pr.gi === gi) opts.push({ g:gi, c:pr.ci }); else if(g.preselect || g.required !== false) opts.push({ g:gi, c:0 }); });
+    addLine(hit, opts, '', sq.n || 1); return; }
+  setTimeout(() => openItem(hit, null, true, pr, sq.n), 0);   // Auswahl nötig → Fenster
 });
 $('#dishes').addEventListener('click', e => { const b = e.target.closest('.dish'); if(b) openItem(allItems[+b.dataset.id]); });
 
@@ -280,7 +294,16 @@ function addLine(it, opts, note, qty){
   const same = order.items.find(x => x.key===l.key && x.note===l.note && JSON.stringify(x.opts)===JSON.stringify(l.opts));
   if(same) same.qty += qty; else order.items.push(l);
   flashLine = same || l;
-  save(); renderCart(); toast(`✓ ${qty}× ${it.nr || it.name}`);
+  save(); renderCart();
+  const ex = l.opts.filter(o => o.price || o.short).map(o => o.name).join(', ');
+  padNote(`✓ ${qty > 1 ? qty + '× ' : ''}${it.nr ? it.nr + ' ' : ''}${it.name}${ex ? ' + ' + ex : ''}`);
+}
+// ⌫ bei leerer Anzeige: zuletzt eingegebene Zeile wieder entfernen
+function undoLast(){
+  const idx = (() => { for(let j = order.items.length - 1; j >= 0; j--) if(order.items[j].cat !== 'lieferkosten') return j; return -1; })();
+  if(idx < 0){ padNote('Nichts zum Entfernen'); return; }
+  const l = order.items[idx]; order.items.splice(idx, 1); save(); renderCart();
+  padNote(`↶ entfernt: ${l.qty > 1 ? l.qty + '× ' : ''}${l.nr ? l.nr + ' ' : ''}${l.name}`);
 }
 
 // „Nudeln/gebr. Reis statt Reis“ (201/202) an das zuletzt eingegebene Gericht anheften
@@ -297,7 +320,7 @@ function attachExtra(it, qty){
     if(n === l.qty){ Object.assign(l, buildLine(def, opts, l.note, l.qty)); flashLine = l; }
     else { l.qty -= n; flashLine = buildLine(def, opts, l.note, n); order.items.splice(i + 1, 0, flashLine); }   // nur ein Teil der Portionen
     save(); renderCart();
-    toast(`✓ ${it.attach || it.name} → ${def.nr || def.name}`);
+    padNote(`✓ ${it.nr ? it.nr + ' ' : ''}${it.attach || it.name} → ${def.nr || def.name}`);
     return true;
   }
   return false;   // kein passendes Gericht → als eigene Zeile
@@ -317,7 +340,7 @@ function attachWish(it){
     else if(!opts.some(o => o.g < 0 && o.name === it.name)) opts.push({ g:-1, name:it.name, price:0, short:it.short });
     opts.sort((a,b) => (a.g < 0) - (b.g < 0) || a.g - b.g || (a.c||0) - (b.c||0));
     Object.assign(l, buildLine(def, opts, l.note, l.qty)); flashLine = l;
-    save(); renderCart(); toast(`✓ ${it.name} → ${def.nr || def.name}`);
+    save(); renderCart(); padNote(`✓ ${it.name} → ${def.nr || def.name}`);
     return;
   }
   toast('Erst ein Gericht eingeben, dann den Wunsch.');

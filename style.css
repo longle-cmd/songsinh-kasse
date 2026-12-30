@@ -705,3 +705,18 @@ dialog#lockDialog::backdrop{background:#1e1c19 !important;backdrop-filter:blur(1
 #print-area .wo .addr{font-size:9.5pt;line-height:1.35}
 #print-area .wo table.items td.r{white-space:nowrap;padding-left:2mm;vertical-align:top}
 #print-area .kitchen.wo .sec{font-size:1em;white-space:nowrap}
+/* Rechnung: Schrift und Größe wie die WinOrder-Rechnung (Arial, kompakt) */
+#print-area .receipt.wo{font-family:Arial,Helvetica,sans-serif;font-size:9pt;line-height:1.18}
+#print-area .receipt.wo .big{font-size:11.5pt;font-weight:700;margin-top:1mm}
+#print-area .receipt.wo .addr{font-size:9pt;line-height:1.25}
+#print-area .receipt.wo .cust{font-size:9.5pt;line-height:1.3;margin:3mm 0 2mm}
+#print-area .receipt.wo table.meta{font-size:9pt}
+#print-area .receipt.wo .sec{font-size:11pt;font-weight:700}
+#print-area .receipt.wo table.items td{padding:.35mm 0;font-size:9pt}
+#print-area .receipt.wo .opt{font-size:8.5pt}
+#print-area .receipt.wo .tot td{font-size:10pt;font-weight:700}
+#print-area .receipt.wo table.tax{font-size:8.5pt}
+#print-area .receipt.wo .qr svg{width:22mm;height:22mm}
+#print-area .receipt.wo .small{font-size:7.5pt}
+#print-area .receipt.wo table.items td.q{padding:.35mm 2.5mm .35mm 3mm}
+#print-area .receipt.wo table.items td.r{padding-left:2mm}

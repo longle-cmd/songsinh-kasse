@@ -101,7 +101,6 @@ async function receipt(o, S, logoSrc){
   b.style();
   cust(b, o); vb(b, o);
   b.feed(1);
-  two(b, 'RE / AN-Nr.:', boNr(o), true);
   two(b, 'Datum:', d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'2-digit'}) + '   ' + uhr(d) + ' Uhr');
   if(o.type === 'tisch') two(b, 'Tisch:', String(o.table || '-'), true);
   sec(b, 'RECHNUNG' + (o.type === 'abholung' ? ' - Abholung' : o.type === 'lieferung' ? ' - Lieferung' : ''));

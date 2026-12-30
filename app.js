@@ -620,8 +620,7 @@ function receiptHTML(o){
     <div class="c addr">${[settings.addr1, settings.addr2].filter(Boolean).map(esc).join('&nbsp;&nbsp; ')}${settings.phone?'<br>Telefon '+esc(settings.phone):''}</div>
     ${custHTML(o)}
     ${vbHTML(o)}
-    <table class="meta"><tr><td><b>RE / AN-Nr.:</b></td><td><b>${boNr(o)}</b></td><td></td></tr>
-      <tr><td>Datum:</td><td>${d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'2-digit'})}</td><td class="r">${uhr} Uhr</td></tr>
+    <table class="meta"><tr><td>Datum:</td><td>${d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'2-digit'})}</td><td class="r">${uhr} Uhr</td></tr>
       ${o.type==='tisch' ? `<tr><td>Tisch:</td><td><b>${esc(o.table||'–')}</b></td><td></td></tr>` : ''}</table>
     <div class="sec">RECHNUNG${o.type==='abholung' ? ' · Abholung' : o.type==='lieferung' ? ' · Lieferung' : ''}</div>
     <table class="items">${rows}</table>

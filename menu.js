@@ -2158,7 +2158,7 @@ window.MENU = {
     {
      "nr": "500",
      "name": "Dip extra",
-     "price": 1.0,
+     "price": 1.5,
      "groups": [
       {
        "name": "Dip",

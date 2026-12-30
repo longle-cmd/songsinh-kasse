@@ -606,7 +606,7 @@ function receiptHTML(o){
   const rows = o.items.map(l => isFee(l)
     ? `<tr><td></td><td>Lieferpauschale</td><td class="r">${eur(l.unit*l.qty)} ${TAXL(l.tax)}</td></tr>`
     : `<tr><td class="q">${l.qty}</td><td>${l.nr?'('+esc(l.nr)+') ':''}${esc(l.name)}${
-      l.opts.length?`<div class="opt">${l.opts.map(x=>esc(optNm(x))+(x.price?` (${x.price>0?'+':''}${eur(x.price)})`:'')).join('<br>')}</div>`:''}${
+      l.opts.some(x => !(x.hideKitchen && !x.price))?`<div class="opt">${l.opts.filter(x => !(x.hideKitchen && !x.price)).map(x=>esc(optNm(x))+(x.price?` (${x.price>0?'+':''}${eur(x.price)})`:'')).join('<br>')}</div>`:''}${
       l.qty>1?`<div class="opt">à ${eur(l.unit)}</div>`:''}</td><td class="r">${eur(l.unit*l.qty)} ${TAXL(l.tax)}</td></tr>`).join('');
   const byTax = {};
   o.items.forEach(l => byTax[l.tax] = (byTax[l.tax]||0) + l.unit*l.qty);
@@ -617,7 +617,7 @@ function receiptHTML(o){
     ${settings.showLogo?`<img class="logo" src="${esc(logoSrc())}" style="width:${+settings.logoWidth||35}mm" alt="">`:''}
     <div class="c big">${esc(settings.name)}</div>
     <div class="hr1"></div>
-    <div class="c">${[settings.addr1, settings.addr2].filter(Boolean).map(esc).join('&nbsp;&nbsp; ')}${settings.phone?'<br>Telefon '+esc(settings.phone):''}</div>
+    <div class="c addr">${[settings.addr1, settings.addr2].filter(Boolean).map(esc).join('&nbsp;&nbsp; ')}${settings.phone?'<br>Telefon '+esc(settings.phone):''}</div>
     ${custHTML(o)}
     ${vbHTML(o)}
     <table class="meta"><tr><td><b>RE / AN-Nr.:</b></td><td><b>${boNr(o)}</b></td><td></td></tr>

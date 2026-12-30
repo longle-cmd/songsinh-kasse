@@ -110,7 +110,7 @@ async function receipt(o, S, logoSrc){
     if(isFee(l)) return lr(b, 'Lieferpauschale', right, '   ');
     const pre = String(l.qty).padEnd(2) + ' ' + (l.nr ? `(${l.nr}) ` : '');
     wrap(pre + l.name, b.cols - right.length - 1).forEach((t, i) => b.style().text(i ? '   ' + t : t + ' '.repeat(Math.max(1, b.cols - t.length - right.length)) + right));
-    l.opts.forEach(x => lr(b, ((/^(\d{3})\b/.exec(x.short || '') || [])[1] ? /^(\d{3})/.exec(x.short)[1] + ' ' : '') + x.name + (x.price ? ` (${x.price>0?'+':''}${money(x.price)})` : ''), '', '      '));
+    l.opts.filter(x => !(x.hideKitchen && !x.price)).forEach(x => lr(b, ((/^(\d{3})\b/.exec(x.short || '') || [])[1] ? /^(\d{3})/.exec(x.short)[1] + ' ' : '') + x.name + (x.price ? ` (${x.price>0?'+':''}${money(x.price)})` : ''), '', '      '));
     if(l.qty > 1) b.text(`      a ${money(l.unit)}`);
   });
   b.line();

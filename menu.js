@@ -2268,7 +2268,7 @@ window.MENU = {
   {
    "id": "lieferkosten",
    "name": "Lieferkosten",
-   "tax": 7,
+   "tax": 19,
    "kitchen": false,
    "info": "Nummer eintippen: 1500 = 1,50 € … 3500 = 3,50 €",
    "items": [

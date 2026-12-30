@@ -701,3 +701,7 @@ dialog#lockDialog::backdrop{background:rgba(30,28,25,.96)}
 .lock-err{color:var(--accent);margin:0;min-height:1.2em;font-weight:600}
 .lock-f{display:flex;gap:.4rem;flex-wrap:wrap}.lock-f>*{flex:1 1 10rem}
 dialog#lockDialog::backdrop{background:#1e1c19 !important;backdrop-filter:blur(12px)}
+/* Bon wie WinOrder: Adresse in einer Zeile, Preis mit Abstand, Überschrift Küche kompakter */
+#print-area .wo .addr{font-size:9.5pt;line-height:1.35}
+#print-area .wo table.items td.r{white-space:nowrap;padding-left:2mm;vertical-align:top}
+#print-area .kitchen.wo .sec{font-size:1em;white-space:nowrap}

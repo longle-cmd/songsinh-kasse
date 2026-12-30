@@ -661,3 +661,16 @@ dialog .dlg-x:hover{background:var(--line)}
 @media (max-width:700px){ #btnCust{display:inline-flex} }
 .when-row button[data-m="0"]{flex:0 0 auto;padding:0 .5rem}
 #btnHistClear{color:var(--accent)}
+/* Einstellungen → Preise */
+.set-tabs{grid-template-columns:repeat(6,auto)}
+@media (max-width:700px){ .set-tabs{grid-template-columns:repeat(3,1fr)} }
+.srv-only{display:none} body.server-mode .srv-only{display:inline}
+#prSearch{font-size:1.05rem}
+.pr-list{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.pr-row{display:grid;grid-template-columns:3.2rem 1fr 5.5rem auto 5.2rem;align-items:center;gap:.4rem;padding:.3rem .5rem;border-bottom:1px solid var(--line)}
+.pr-row:last-child{border-bottom:none}
+.pr-row input{text-align:right;padding:.35rem .4rem;font-weight:600}
+.pr-row.ch{background:#fff6cc}
+.pr-reset{font-size:.8rem;padding:.25rem .4rem}
+@media (max-width:700px){ .pr-row{grid-template-columns:2.6rem 1fr 4.6rem auto;font-size:.92rem} .pr-row>:last-child{grid-column:2 / -1;justify-self:end} .pr-row>span:last-child:empty{display:none} }
+.set-tabs button{font-size:.86rem;padding:.45rem .3rem}

@@ -26,7 +26,7 @@ const today = () => { const d = new Date(); return new Date(d - d.getTimezoneOff
 const allItems = [];
 // Artikelnummer vergleichen ohne Punkt/Leerzeichen: „s7“ = „S.7“, „d2“ = „D.2“
 const nrKey = v => String(v||'').toLowerCase().replace(/[\s.]/g, '');
-M.categories.forEach(cat => cat.items.forEach(it => { it._cat = cat; allItems.push(it);
+M.categories.forEach(cat => cat.items.forEach(it => { it._cat = cat; it._p0 = it.price; allItems.push(it);
   if(it.nr && !it.mod) it.nr = String(it.nr).toUpperCase(); }));   // Artikelnummern einheitlich groß: 60A, S.1A
 // Häufigste Wünsche zuerst (im Gericht-Fenster und in der Leiste über dem Ziffernblock)
 const TOP_WISH = ['ohne Gemüse', 'ohne Geschmacksverstärker', 'scharf', 'nicht scharf'];
@@ -1123,6 +1123,7 @@ $('#btnSettings').onclick = async () => {
   const f = $('#setForm');
   Object.entries(settings).forEach(([k,v]) => { const el=f.elements[k]; if(!el) return; if(el.type==='checkbox') el.checked=!!v; else el.value=v; });
   $('#logoPreview').src = logoSrc(); renderTopicQR();
+  prDraft = {}; $('#prSearch').value = ''; renderPrices();
   $('#setDialog').showModal();
 };
 // Kanal fürs iPhone: Link/QR-Code zum Übernehmen
@@ -1175,8 +1176,47 @@ $('#custExport').onclick = async () => {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type:'text/csv;charset=utf-8' }));
   a.download = `Kunden_${today()}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 };
+// ---------- Preise selbst ändern (Einstellungen → Preise) ----------
+// settings.prices = { 'S.1': 13.5, 'g:beilage:Gebratene Nudeln': 3.5 } – nur Abweichungen von der Speisekarte
+const priceRows = () => [
+  ...allItems.filter(it => !it.mod).map(it => ({ key:it.nr, nr:it.nr, name:it.name, p0:it._p0, ref:it }))
+];
+function applyPrices(){ const ov = settings.prices || {};
+  priceRows().forEach(r => { r.ref.price = ov[r.key] != null ? +ov[r.key] : r.p0; });
+  // Auswahl „201 statt Reis …“ bei den Gerichten kostet dasselbe wie Artikel 201/202
+  Object.values(M.groups || {}).forEach(g => (g.choices || []).forEach(c => { const m = /^(\d{3})\b/.exec(c.short || '');
+    const it = m && allItems.find(x => x.nr === m[1]); if(it){ c._p0 ??= c.price; c.price = ov[it.nr] != null ? +ov[it.nr] : c._p0; } }));
+}
+let prDraft = {};
+const pFmt = n => (+n).toFixed(2).replace('.', ',');
+function renderPrices(){
+  const q = norm($('#prSearch').value.trim()), qk = nrKey($('#prSearch').value);
+  const rows = priceRows().filter(r => !q || nrKey(r.nr) === qk || nrKey(r.nr).startsWith(qk) && qk || norm(r.name).includes(q));
+  $('#prList').innerHTML = rows.slice(0, 150).map(r => { const v = prDraft[r.key] ?? (settings.prices || {})[r.key] ?? r.p0, ch = Math.abs(v - r.p0) > 0.001;
+    return `<div class="pr-row${ch ? ' ch' : ''}"><b class="cnr">${esc(r.nr)}</b><span>${esc(r.name)}</span>
+      <input data-key="${esc(r.key)}" inputmode="decimal" value="${pFmt(v)}"> €
+      ${ch ? `<button type="button" class="ghost pr-reset" data-key="${esc(r.key)}" title="Zurück auf ${pFmt(r.p0)} €">↺ ${pFmt(r.p0)}</button>` : '<span></span>'}</div>`; }).join('')
+    || '<p class="muted">Nichts gefunden.</p>';
+}
+$('#prSearch').addEventListener('input', renderPrices);
+$('#prList').addEventListener('input', e => { const k = e.target.dataset.key; if(!k) return;
+  const v = parseFloat(e.target.value.replace(',', '.')); if(!isNaN(v) && v >= 0) prDraft[k] = Math.round(v * 100) / 100;
+  const r = priceRows().find(x => x.key === k); e.target.closest('.pr-row').classList.toggle('ch', !!r && Math.abs((prDraft[k] ?? r.p0) - r.p0) > 0.001); });
+$('#prList').addEventListener('change', () => renderPrices());
+$('#prList').addEventListener('click', e => { const b = e.target.closest('.pr-reset'); if(!b) return;
+  const r = priceRows().find(x => x.key === b.dataset.key); if(r) prDraft[r.key] = r.p0; renderPrices(); });
+document.querySelector('.set-tabs [data-tab="preise"]').addEventListener('click', () => setTimeout(() => $('#prSearch').focus(), 50));
+function savePrices(){
+  if(!Object.keys(prDraft).length) return;
+  const ov = Object.assign({}, settings.prices || {});
+  priceRows().forEach(r => { if(!(r.key in prDraft)) return; if(Math.abs(prDraft[r.key] - r.p0) < 0.001) delete ov[r.key]; else ov[r.key] = prDraft[r.key]; });
+  settings.prices = ov; prDraft = {}; applyPrices();
+  Store.saveSettings({ prices: ov }).catch(e => alert('Preise nicht gespeichert: ' + e.message));
+}
+
 $('#setDialog').addEventListener('close', () => {
-  if($('#setDialog').returnValue !== 'ok') return;
+  if($('#setDialog').returnValue !== 'ok'){ prDraft = {}; return; }
+  savePrices();
   const f = $('#setForm');
   Object.keys(defaults).forEach(k => { const el=f.elements[k]; if(!el) return; settings[k] = el.type==='checkbox' ? el.checked : (k==='nextNo' ? Math.max(1, +el.value||1) : el.value); });
   const payload = Object.assign({}, settings);
@@ -1249,6 +1289,7 @@ function toast(t){ const el=$('#toast'); el.textContent=t; el.classList.add('sho
   if(kanal && /^[\w-]{8,64}$/.test(kanal)){ Object.assign(settings, { ntfyTopic:kanal, callPush:true });
     Store.saveSettings({ ntfyTopic:kanal, callPush:true }).catch(() => {}); history.replaceState(null, '', location.pathname);
     setTimeout(() => toast('📱 Anrufe vom Kassen-PC werden jetzt hier angezeigt'), 800); }
+  applyPrices();
   logoUrl = await Store.getLogo().catch(() => null);
   applyBrand(); renderCategories(); renderDishes(); renderHead(); renderCart();
   document.body.classList.toggle('server-mode', Store.mode === 'server');

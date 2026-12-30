@@ -230,7 +230,7 @@ function openItem(it, editIndex = null, askQty = false, preset = null, qty = 0){
         const checked = existing ? existing.opts.some(o => o.g===gi && o.c===ci)
                       : preset && preset.gi === gi ? preset.ci === ci : (!multi && ci===0 && (g.preselect || req));
         if(!multi) return `<label class="choice tile"><input type="radio" name="g${gi}" value="${ci}" ${checked?'checked':''} ${req?'required':''}>
-          <span>${c.nr?`<small>#${esc(c.nr)}</small>`:''}<b>${esc(c.name)}</b><em>${g.surcharge ? (c.price ? '+ ' + eur(c.price) : 'inklusive') : eur(it.price + (c.price||0))}</em></span></label>`;
+          <span>${c.nr?`<small>#${esc(c.nr)}</small>`:/^\d{3}\b/.test(c.short||'')?`<small>${c.short.slice(0,3)}</small>`:''}<b>${esc(c.name)}</b><em>${g.surcharge ? (c.price ? '+ ' + eur(c.price) : 'inklusive') : eur(it.price + (c.price||0))}</em></span></label>`;
         if(g.tiles) return `<label class="choice tile wish${c.name.length > 18 ? ' wide' : ''}"><input type="checkbox" name="g${gi}" value="${ci}" ${checked?'checked':''}>
           <span><b>${esc(c.name)}</b></span></label>`;
         return `<label class="choice"><input type="checkbox" name="g${gi}" value="${ci}" ${checked?'checked':''}>
@@ -277,6 +277,8 @@ $('#optDialog').addEventListener('close', () => {
 });
 
 let flashLine = null;   // zuletzt geänderte Zeile kurz aufleuchten lassen
+// „201 Gebratene Nudeln“: Nummer der Beilage mit anzeigen (aus dem Küchentext „201 statt Reis: …“)
+const optNm = o => { const m = /^(\d{3})\b/.exec(o.short || ''); return (m ? m[1] + ' ' : '') + o.name; };
 function buildLine(it, opts, note, qty){
   const gs = groupsOf(it);
   const optList = opts.map(o => o.g < 0 ? Object.assign({}, o) : ({ g:o.g, c:o.c, group:gs[o.g].name, name:gs[o.g].choices[o.c].name, price:gs[o.g].choices[o.c].price||0, short:gs[o.g].choices[o.c].short, hideKitchen:!!gs[o.g].choices[o.c].hideKitchen }));
@@ -295,7 +297,7 @@ function addLine(it, opts, note, qty){
   if(same) same.qty += qty; else order.items.push(l);
   flashLine = same || l;
   save(); renderCart();
-  const ex = l.opts.filter(o => o.price || o.short).map(o => o.name).join(', ');
+  const ex = l.opts.filter(o => o.price || o.short).map(optNm).join(', ');
   padNote(`✓ ${qty > 1 ? qty + '× ' : ''}${it.nr ? it.nr + ' ' : ''}${it.name}${ex ? ' + ' + ex : ''}`);
 }
 // ⌫ bei leerer Anzeige: zuletzt eingegebene Zeile wieder entfernen
@@ -394,7 +396,7 @@ function renderCart(){
       <div class="q"><button data-a="minus">−</button><b>${l.qty}</b><button data-a="plus">+</button></div>
       <div class="t" data-a="edit" title="${esc(l.name)} – antippen: ändern">${l.nr?`<b class="cnr">${esc(l.nr)}</b> `:''}${esc(l.name)}</div>
       <div class="p">${eur(l.unit*l.qty)}</div>
-      ${(l.opts.length||l.note)?`<div class="o">${l.opts.map(o=>esc(o.name)).join(', ')}${l.note?` <i>„${esc(l.note)}“</i>`:''}</div>`:''}
+      ${(l.opts.length||l.note)?`<div class="o">${l.opts.map(o=>esc(optNm(o))).join(', ')}${l.note?` <i>„${esc(l.note)}“</i>`:''}</div>`:''}
     </li>`).join('') + '<li class="empty more"><button type="button" class="add-first" id="addFirst"><span>＋</span> Weitere Gerichte</button></li>' : '<li class="empty"><button type="button" class="add-first" id="addFirst"><span>＋</span> Gerichte hinzufügen</button></li>';
   $('#total').textContent = eur(total());
   const fi = flashLine ? order.items.indexOf(flashLine) : -1; flashLine = null;
@@ -609,7 +611,7 @@ function receiptHTML(o){
   const rows = o.items.map(l => isFee(l)
     ? `<tr><td></td><td>Lieferpauschale</td><td class="r">${eur(l.unit*l.qty)} ${TAXL(l.tax)}</td></tr>`
     : `<tr><td class="q">${l.qty}</td><td>${l.nr?'('+esc(l.nr)+') ':''}${esc(l.name)}${
-      l.opts.length?`<div class="opt">${l.opts.map(x=>esc(x.name)+(x.price?` (${x.price>0?'+':''}${eur(x.price)})`:'')).join('<br>')}</div>`:''}${
+      l.opts.length?`<div class="opt">${l.opts.map(x=>esc(optNm(x))+(x.price?` (${x.price>0?'+':''}${eur(x.price)})`:'')).join('<br>')}</div>`:''}${
       l.qty>1?`<div class="opt">à ${eur(l.unit)}</div>`:''}</td><td class="r">${eur(l.unit*l.qty)} ${TAXL(l.tax)}</td></tr>`).join('');
   const byTax = {};
   o.items.forEach(l => byTax[l.tax] = (byTax[l.tax]||0) + l.unit*l.qty);

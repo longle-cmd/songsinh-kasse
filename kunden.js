@@ -106,13 +106,39 @@ function cleanAddresses(arr){
     o.city = cap(o.city.replace(/\s{2,}/g, ' '));
     if(o.street) o.street = o.street.replace(/\s{2,}/g, ' ').trim();
   });
+  // Straßen mit dem offiziellen Verzeichnis abgleichen: exakt → offizielle Schreibweise, klarer Tippfehler → korrigieren
+  const dir = (typeof window !== 'undefined' && window.STRASSEN) || null;
+  if(dir){
+    const byKey = new Map(), byZip = new Map();
+    for(const z in dir){ const m = new Map(); for(const n of dir[z]){ const k = streetKey(n); m.set(k, n); if(!byKey.has(k)) byKey.set(k, new Map()); byKey.get(k).set(z, n); } byZip.set(z, m); }
+    const allKeys = new Map(); byKey.forEach((zm, k) => allKeys.set(k, zm.values().next().value));
+    const lev2 = (a, b, max) => { if(Math.abs(a.length - b.length) > max) return max + 1; let p = Array.from({length: b.length + 1}, (_, j) => j);
+      for(let i = 1; i <= a.length; i++){ const c = [i]; let lo = i; for(let j = 1; j <= b.length; j++){ c[j] = Math.min(p[j] + 1, c[j-1] + 1, p[j-1] + (a[i-1] === b[j-1] ? 0 : 1)); if(c[j] < lo) lo = c[j]; } if(lo > max) return max + 1; p = c; } return p[b.length]; };
+    const cache = new Map();
+    const lookup = (k, zip) => {
+      const ck = k + '|' + zip; if(cache.has(ck)) return cache.get(ck);
+      let r = null;
+      if(byKey.has(k)){ const zm = byKey.get(k); r = { name: zm.get(zip) || zm.values().next().value, zips: [...zm.keys()] }; }
+      else if(k.length >= 6){
+        const pool = byZip.get(zip) || allKeys, max = k.length >= 9 ? 2 : 1; let best = null, bd = 9, second = 9;
+        pool.forEach((n, kk) => { if(kk[0] !== k[0]) return; const d = lev2(k, kk, max); if(d < bd){ second = bd; bd = d; best = kk; } else if(d < second) second = d; });
+        if(best && bd <= max && second > bd){ const zm = byKey.get(best); r = { name: zm.get(zip) || zm.values().next().value, zips: [...zm.keys()] }; }
+      }
+      cache.set(ck, r); return r;
+    };
+    arr.forEach(o => { if(!o.street) return; const [n, nr] = splitStreet(o.street); const k = streetKey(n); if(!k || (!nr && /\d/.test(o.street))) return;
+      const r = lookup(k, o.zip); if(!r) return;
+      o.street = nr ? r.name + ' ' + nr : r.name; o._ok = 1;
+      if(r.zips.length === 1 && !dir[o.zip]) o.zip = r.zips[0];   // PLZ gibt es nicht (z. B. 21694) → PLZ der Straße
+    });
+  }
   // Straßen: je Ort die häufigste Schreibweise derselben Straße („Herrenstr“, „Herrenstrasse“ → „Herrenstr.“)
   const groups = new Map();
-  arr.forEach(o => { if(!o.street) return; const [n] = splitStreet(o.street); if(!n) return;
+  arr.forEach(o => { if(!o.street || o._ok) return; const [n] = splitStreet(o.street); if(!n) return;
     const k = o.city + '|' + streetKey(n); if(!groups.has(k)) groups.set(k, new Map()); const g = groups.get(k); g.set(n, (g.get(n) || 0) + 1); });
   const best = new Map();
   groups.forEach((g, k) => { let b = null, bn = -1; g.forEach((n, v) => { const sc = n * 2 + (/^[A-ZÄÖÜ]/.test(v) ? 1 : 0); if(sc > bn){ bn = sc; b = v; } }); best.set(k, niceStreet(b)); });
-  arr.forEach(o => { if(!o.street) return; const [n, nr] = splitStreet(o.street); if(!n) return;
+  arr.forEach(o => { if(!o.street || o._ok) return; const [n, nr] = splitStreet(o.street); if(!n) return;
     const b = best.get(o.city + '|' + streetKey(n)); if(b) o.street = nr ? b + ' ' + nr : b; });
   // PLZ: fehlende/ungültige nach Ort ergänzen (nur wenn der Ort eindeutig eine PLZ hat)
   const zc = new Map();
@@ -120,6 +146,7 @@ function cleanAddresses(arr){
   const zipOf = new Map();
   zc.forEach((c, city) => { let tot = 0, b = '', bn = 0; c.forEach((n, z) => { tot += n; if(n > bn){ bn = n; b = z; } }); if(tot >= 5 && bn / tot >= 0.8) zipOf.set(city, b); });
   arr.forEach(o => { if(!/^\d{5}$/.test(o.zip) && zipOf.has(o.city) && (o.street || o.zip)) o.zip = zipOf.get(o.city); });
+  arr.forEach(o => delete o._ok);
   return arr;
 }
 function replaceAll(arr){ list = cleanAddresses(arr); persist(); return list.length; }

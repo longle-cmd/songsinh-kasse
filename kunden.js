@@ -92,7 +92,37 @@ function all(){
   return list;
 }
 function persist(){ localStorage.setItem(KEY, JSON.stringify(list.map(toArr))); }
-function replaceAll(arr){ list = arr; persist(); return list.length; }
+/* ---------- Adressen vereinheitlichen (nur Eindeutiges; Tippfehler nicht raten) ---------- */
+const cap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
+const SMALL = /^(der|die|das|den|dem|des|de|op|to|und|bei|auf|von|vom|am|im|zum|zur|an|in|up|bi|achter|achtern)$/;
+// „am eselbusch“ → „Am Eselbusch“, „Staderstrasse“ → „Staderstr.“
+const niceStreet = n => n.split(' ').map((w, i) => i && SMALL.test(w.toLowerCase()) ? w.toLowerCase() : cap(w)).join(' ')
+  .replace(/(str)(asse|aße)$/i, '$1.').replace(/(str)$/i, '$1.');
+const splitStreet = s => { const m = String(s).trim().match(/^(.*?)[\s,]*(\d+\s*[a-zA-Z]?(?:\s*[-\/+]\s*\d*\s*[a-zA-Z]?)?)?\s*$/); return [m[1].trim().replace(/[\s,.]+$/, m[1].trim().match(/str\.$/i) ? '.' : ''), (m[2] || '').replace(/\s+/g, '')]; };
+const streetKey = n => n.toLowerCase().replace(/ß/g, 'ss').replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/str(\.|asse|aße|\b)/g, 'strasse').replace(/[^a-z]/g, '');
+function cleanAddresses(arr){
+  arr.forEach(o => {
+    const m = String(o.city).match(/^(\d{5})\s+(.+)$/); if(m){ if(!/^\d{5}$/.test(o.zip)) o.zip = m[1]; o.city = fixCity(m[2]); }
+    o.city = cap(o.city.replace(/\s{2,}/g, ' '));
+    if(o.street) o.street = o.street.replace(/\s{2,}/g, ' ').trim();
+  });
+  // Straßen: je Ort die häufigste Schreibweise derselben Straße („Herrenstr“, „Herrenstrasse“ → „Herrenstr.“)
+  const groups = new Map();
+  arr.forEach(o => { if(!o.street) return; const [n] = splitStreet(o.street); if(!n) return;
+    const k = o.city + '|' + streetKey(n); if(!groups.has(k)) groups.set(k, new Map()); const g = groups.get(k); g.set(n, (g.get(n) || 0) + 1); });
+  const best = new Map();
+  groups.forEach((g, k) => { let b = null, bn = -1; g.forEach((n, v) => { const sc = n * 2 + (/^[A-ZÄÖÜ]/.test(v) ? 1 : 0); if(sc > bn){ bn = sc; b = v; } }); best.set(k, niceStreet(b)); });
+  arr.forEach(o => { if(!o.street) return; const [n, nr] = splitStreet(o.street); if(!n) return;
+    const b = best.get(o.city + '|' + streetKey(n)); if(b) o.street = nr ? b + ' ' + nr : b; });
+  // PLZ: fehlende/ungültige nach Ort ergänzen (nur wenn der Ort eindeutig eine PLZ hat)
+  const zc = new Map();
+  arr.forEach(o => { if(/^\d{5}$/.test(o.zip) && o.city){ const c = zc.get(o.city) || new Map(); c.set(o.zip, (c.get(o.zip) || 0) + 1); zc.set(o.city, c); } });
+  const zipOf = new Map();
+  zc.forEach((c, city) => { let tot = 0, b = '', bn = 0; c.forEach((n, z) => { tot += n; if(n > bn){ bn = n; b = z; } }); if(tot >= 5 && bn / tot >= 0.8) zipOf.set(city, b); });
+  arr.forEach(o => { if(!/^\d{5}$/.test(o.zip) && zipOf.has(o.city) && (o.street || o.zip)) o.zip = zipOf.get(o.city); });
+  return arr;
+}
+function replaceAll(arr){ list = cleanAddresses(arr); persist(); return list.length; }
 /* ---------- Excel (.xlsx) aus WinOrder ---------- */
 const isZip = buf => { const b = new Uint8Array(buf, 0, 4); return b[0] === 0x50 && b[1] === 0x4B && b[2] === 3 && b[3] === 4; };
 async function unzip(buf, want){
@@ -181,5 +211,5 @@ function upsert(c, orderTotal, countOrder){
   return o;
 }
 
-return { all, search, upsert, importBuffer, importText, fileText, toCSV, count: () => all().length, digits };
+return { all, search, upsert, importBuffer, importText, fileText, cleanAddresses, toCSV, count: () => all().length, digits };
 })();

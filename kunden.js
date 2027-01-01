@@ -5,13 +5,16 @@ window.Kunden = (() => {
 const KEY = 'kunden';
 // Spalten im Speicher (kompakt als Array)
 const F = ['no','name','phone','street','street2','zip','city','note','intern','orders','sum','first','last','email','company','title','firstname','lastname'];
-const toObj = a => Object.fromEntries(F.map((k,i) => [k, a[i] ?? '']));
+const toObj = a => Object.fromEntries(F.map((k,i) => [k, typeof a[i] === 'string' ? fixEnc(a[i]) : (a[i] ?? '')]));
 const toArr = o => F.map(k => o[k] ?? '');
 let list = null;
 
 /* ---------- Hilfen ---------- */
 const digits = s => { let d = String(s||'').replace(/\D/g, ''); if(d.startsWith('0049')) d = '0' + d.slice(4); else if(d.startsWith('49') && d.length > 10) d = '0' + d.slice(2); return d; };
 const nv = s => { s = String(s ?? '').trim(); return /^n\.?\s?v\.?$/i.test(s) ? '' : s; };
+// Kaputte Umlaute aus WinOrder reparieren („GrÃ¼ne StraÃ?e“ → „Grüne Straße“). „Ã?“: im Wort ß, am Wortanfang/in GROSSSCHRIFT Ö (nicht eindeutig).
+const MOJI = { 'Ã¤':'ä','Ã¶':'ö','Ã¼':'ü','Ã„':'Ä','Ã–':'Ö','Ãœ':'Ü','ÃŸ':'ß','Ã©':'é','Ã¨':'è','Ã¡':'á','Ã§':'ç','Ã±':'ñ','â‚¬':'€','â?¬':'€','Â°':'°' };
+const fixEnc = s => !/[ÃÂâ]/.test(s) ? s : s.replace(/Ã[¤¶¼„–œŸ©¨¡§±]|â‚¬|â\?¬|Â°/g, m => MOJI[m]).replace(/([A-Za-zäöü])Ã\?(?![A-ZÄÖÜ])/g, '$1ß').replace(/Ã\?/g, 'Ö');
 // Excel speichert Nummern ohne Leerzeichen als Zahl → führende 0 fehlt (z. B. „4164123456“ oder „-1601234567“)
 const fixPhone = p => /^-?[1-9]\d{5,12}$/.test(p) ? '0' + p.replace('-', '') : p;
 const num = s => parseFloat(String(s||'0').replace(/[^\d,.-]/g, '').replace(/\./g, '').replace(',', '.')) || 0;
@@ -58,7 +61,7 @@ function decode(buf){
 function fromCSV(text){
   const rows = parseCSV(text); if(rows.length < 2) throw new Error('Keine Kunden in der Datei gefunden.');
   const H = rows[0].map(h => h.trim().toUpperCase());
-  const col = (r, ...names) => { for(const n of names){ const i = H.indexOf(n); if(i >= 0 && nv(r[i])) return nv(r[i]); } return ''; };
+  const col = (r, ...names) => { for(const n of names){ const i = H.indexOf(n); if(i >= 0 && nv(r[i])) return fixEnc(nv(r[i])); } return ''; };
   if(!H.includes('CUSTOMERNAME') && !H.includes('LASTNAME') && !H.includes('NAME') && !H.includes('NACHNAME')) throw new Error('Unbekanntes Format: Spalte CUSTOMERNAME/NAME fehlt.');
   const out = [];
   rows.slice(1).forEach(r => {

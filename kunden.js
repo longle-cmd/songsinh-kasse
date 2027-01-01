@@ -100,10 +100,38 @@ const niceStreet = n => n.split(' ').map((w, i) => i && SMALL.test(w.toLowerCase
   .replace(/(str)(asse|aße)$/i, '$1.').replace(/(str)$/i, '$1.');
 const splitStreet = s => { const m = String(s).trim().match(/^(.*?)[\s,]*(\d+\s*[a-zA-Z]?(?:\s*[-\/+]\s*\d*\s*[a-zA-Z]?)?)?\s*$/); return [m[1].trim().replace(/[\s,.]+$/, m[1].trim().match(/str\.$/i) ? '.' : ''), (m[2] || '').replace(/\s+/g, '')]; };
 const streetKey = n => n.toLowerCase().replace(/ß/g, 'ss').replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/str(\.|asse|aße|\b)/g, 'strasse').replace(/[^a-z]/g, '');
+// „Ahlerstedt/Ottendorf“, „Harsefeld OT Hollenbeck“, „Rutenbeck (Harsefeld)“ → nur der Ortsteil
+const GEMEINDEN = /^(harsefeld|ahlerstedt|bargstedt|fredenbeck|deinste|sauensiek|kutenholz|apensen|horneburg|bliedersdorf|nottensdorf|buxtehude|stade)$/i;
+// Tippfehler in Ortsnamen, die die automatische Erkennung nicht sicher trifft
+const ORTFIX = { 'ahlerdestet':'Ahlerstedt','alerhsted':'Ahlerstedt','bliededof':'Bliedersdorf','griemhorts':'Griemshorst','harserfedl':'Harsefeld','harse':'Harsefeld',
+  'issendofer':'Issendorf','ahrenswöde':'Ahrenswohlde','ahrenwolder':'Ahrenswohlde','honerbrgu':'Horneburg','klein wangesen':'Klein Wangersen','lusthoof':'Lusthoop',
+  'wohlert':'Wohlerst','kleine reith':'Klein Reith','hohe hausen':'Hohenhausen','ahrensmooor nord':'Ahrensmoor-Nord','ahrensmoor nord':'Ahrensmoor-Nord',
+  'ahrensmoor ost':'Ahrensmoor-Ost','ahrensmoor(ost)':'Ahrensmoor-Ost','ahrensmoor west':'Ahrensmoor-West','ahrenmoor west':'Ahrensmoor-West','ahrensmoorwest':'Ahrensmoor-West' };
+function ortsteil(c){
+  c = c.replace(/,\s*(kreis stade|landkreis stade|niedersachsen|nds\.?)$/i, '').trim();
+  const parts = c.split(/\s*(?:\/|\(|\)|,|\s-\s|-\s|\s-|\bO\.?\s?T\.?(?=\s)|\bOT\b)\s*/i).map(s => s.replace(/^(ot|o\.t\.)\s+/i, '').trim()).filter(Boolean);
+  if(parts.length < 2){
+    const h = c.split(/\s*[-.]\s*/).filter(Boolean);   // „Kakerbeck-Ahlerstedt“, „Ahlerstedt. Ahrenswohlde“
+    if(h.length === 2 && h.some(p => GEMEINDEN.test(fixCity(p)))){ const o = h.filter(p => !GEMEINDEN.test(fixCity(p))); if(o.length === 1) return fixCity(cap(o[0])); }
+    const m = c.match(/^(\S+)\s+(\S.*)$/);   // „Harsefeld Hollenbeck“, „Bargstedt ohrensen“
+    if(m && GEMEINDEN.test(m[1]) && !/^(ot\.?|o\.t\.)$/i.test(m[2]) && fixCity(m[2]) !== m[2] || (m && GEMEINDEN.test(m[1]) && PLACES.includes(cap(m[2])))) return fixCity(cap(m[2]));
+    return c;
+  }
+  const rest = parts.filter(p => !GEMEINDEN.test(fixCity(p)));
+  if(rest.length === 1 && parts.length === 2) return fixCity(cap(rest[0]));
+  if(rest.length === 0) return fixCity(cap(parts[0]));
+  return c;   // unklar („Ahrensmoor (Ost)“) → so lassen
+}
 function cleanAddresses(arr){
+  const sfix = (typeof window !== 'undefined' && window.STRASSEN_FIX) || null;
+  if(sfix) arr.forEach(o => { if(!o.street) return; const [n, nr] = splitStreet(o.street); if(!nr && /\d/.test(o.street)) return;
+    const v = sfix[streetKey(n)]; if(v) o.street = nr ? v + ' ' + nr : v; });
   arr.forEach(o => {
     const m = String(o.city).match(/^(\d{5})\s+(.+)$/); if(m){ if(!/^\d{5}$/.test(o.zip)) o.zip = m[1]; o.city = fixCity(m[2]); }
-    o.city = cap(o.city.replace(/\s{2,}/g, ' '));
+    o.city = cap(ortsteil(o.city.replace(/\s{2,}/g, ' ').trim()));
+    o.city = ORTFIX[o.city.toLowerCase()] || o.city;
+    const am = o.city.match(/^ahrensmoo?r\s*[-(]?\s*(ost|west|nord)\)?$/i); if(am) o.city = 'Ahrensmoor-' + cap(am[1].toLowerCase());
+    if(/^\d{5}$/.test(o.city)){ if(!/^\d{5}$/.test(o.zip)) o.zip = o.city; o.city = ''; }   // PLZ im Ortsfeld
     if(o.street) o.street = o.street.replace(/\s{2,}/g, ' ').trim();
   });
   // Straßen mit dem offiziellen Verzeichnis abgleichen: exakt → offizielle Schreibweise, klarer Tippfehler → korrigieren
@@ -145,7 +173,9 @@ function cleanAddresses(arr){
   arr.forEach(o => { if(/^\d{5}$/.test(o.zip) && o.city){ const c = zc.get(o.city) || new Map(); c.set(o.zip, (c.get(o.zip) || 0) + 1); zc.set(o.city, c); } });
   const zipOf = new Map();
   zc.forEach((c, city) => { let tot = 0, b = '', bn = 0; c.forEach((n, z) => { tot += n; if(n > bn){ bn = n; b = z; } }); if(tot >= 5 && bn / tot >= 0.8) zipOf.set(city, b); });
-  arr.forEach(o => { if(!/^\d{5}$/.test(o.zip) && zipOf.has(o.city) && (o.street || o.zip)) o.zip = zipOf.get(o.city); });
+  const cz = new Map(); arr.forEach(o => { if(o.city && /^\d{5}$/.test(o.zip)){ const m = cz.get(o.zip) || new Map(); m.set(o.city, (m.get(o.city) || 0) + 1); cz.set(o.zip, m); } });
+  arr.forEach(o => { if(!o.city && o.street && cz.has(o.zip)){ let t = 0, b = '', bn = 0; cz.get(o.zip).forEach((n, c) => { t += n; if(n > bn){ bn = n; b = c; } }); if(bn / t >= 0.8) o.city = b; } });
+  arr.forEach(o => { if(zipOf.has(o.city) && o.zip !== zipOf.get(o.city) && (o.street || o.zip)) o.zip = zipOf.get(o.city); });   // PLZ passt nicht zum Ort → PLZ des Ortes
   arr.forEach(o => delete o._ok);
   return arr;
 }

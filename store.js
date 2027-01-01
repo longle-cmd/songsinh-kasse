@@ -54,7 +54,7 @@ const server = {
   unarchive: o => post('history-delete', { no:o.no, time:o.time }),
   kSearch: q => api('kunden/search?q=' + encodeURIComponent(q)),
   kUpsert: (c, total, count) => post('kunden/upsert', { c, total, count }),
-  kImport: async buf => (await api('kunden/import', { method:'POST', body: buf })).count,
+  kImport: async buf => (await api('kunden/import', { method:'POST', body: new TextEncoder().encode(await Kunden.fileText(buf)) })).count,
   kExport: () => api('kunden/export'),
   kCount: async () => (await api('kunden/count')).count,
 };

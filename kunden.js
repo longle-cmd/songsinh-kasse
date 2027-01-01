@@ -12,6 +12,8 @@ let list = null;
 /* ---------- Hilfen ---------- */
 const digits = s => { let d = String(s||'').replace(/\D/g, ''); if(d.startsWith('0049')) d = '0' + d.slice(4); else if(d.startsWith('49') && d.length > 10) d = '0' + d.slice(2); return d; };
 const nv = s => { s = String(s ?? '').trim(); return /^n\.?\s?v\.?$/i.test(s) ? '' : s; };
+// Excel speichert Nummern ohne Leerzeichen als Zahl → führende 0 fehlt (z. B. „4164123456“ oder „-1601234567“)
+const fixPhone = p => /^-?[1-9]\d{5,12}$/.test(p) ? '0' + p.replace('-', '') : p;
 const num = s => parseFloat(String(s||'0').replace(/[^\d,.-]/g, '').replace(/\./g, '').replace(',', '.')) || 0;
 const today = () => new Date().toLocaleDateString('de-DE', { day:'2-digit', month:'2-digit', year:'numeric' });
 
@@ -57,17 +59,17 @@ function fromCSV(text){
   const rows = parseCSV(text); if(rows.length < 2) throw new Error('Keine Kunden in der Datei gefunden.');
   const H = rows[0].map(h => h.trim().toUpperCase());
   const col = (r, ...names) => { for(const n of names){ const i = H.indexOf(n); if(i >= 0 && nv(r[i])) return nv(r[i]); } return ''; };
-  if(!H.includes('CUSTOMERNAME') && !H.includes('LASTNAME') && !H.includes('NAME')) throw new Error('Unbekanntes Format: Spalte CUSTOMERNAME/NAME fehlt.');
+  if(!H.includes('CUSTOMERNAME') && !H.includes('LASTNAME') && !H.includes('NAME') && !H.includes('NACHNAME')) throw new Error('Unbekanntes Format: Spalte CUSTOMERNAME/NAME fehlt.');
   const out = [];
   rows.slice(1).forEach(r => {
     const o = {
-      no: col(r,'CUSTOMERNO','KUNDENNR'), name: col(r,'CUSTOMERNAME','NAME') || [col(r,'FIRSTNAME'), col(r,'LASTNAME')].filter(Boolean).join(' '),
-      phone: col(r,'PHONE','TELEFON') || col(r,'MOBILE','MOBIL'), street: col(r,'ADDRESS','STRASSE'), street2: col(r,'ADDRESS2','ZUSATZ'),
-      zip: col(r,'ZIP','PLZ'), city: fixCity(col(r,'CITY','ORT')), note: col(r,'COMMENT','LIEFERHINWEIS'),
-      intern: col(r,'INTERNALCOMMENT','INTERN').replace(/^Kunde wurde über GloriaFood Bestellung angelegt$/i, ''),
-      orders: Math.round(num(col(r,'ORDERSTOTAL','BESTELLUNGEN'))), sum: num(col(r,'ORDERSSUMTOTAL','UMSATZ')),
-      first: col(r,'FIRSTORDERDATE'), last: col(r,'LASTORDERDATE'), email: col(r,'EMAIL'), company: col(r,'COMPANY'),
-      title: col(r,'TITLE'), firstname: col(r,'FIRSTNAME'), lastname: col(r,'LASTNAME')
+      no: col(r,'CUSTOMERNO','KUNDENNR','KUNDEN-NR.','KUNDEN-NR'), name: col(r,'CUSTOMERNAME','NAME') || [col(r,'FIRSTNAME'), col(r,'LASTNAME')].filter(Boolean).join(' '),
+      phone: fixPhone(col(r,'PHONE','TELEFON','TELEFON-NR.') || col(r,'MOBILE','MOBIL','MOBIL-NR.')), street: col(r,'ADDRESS','STRASSE'), street2: col(r,'ADDRESS2','ZUSATZ','ADRESSZUSATZ'),
+      zip: col(r,'ZIP','PLZ'), city: fixCity(col(r,'CITY','ORT')), note: col(r,'COMMENT','LIEFERHINWEIS','WEGBESCHREIBUNG'),
+      intern: col(r,'INTERNALCOMMENT','INTERN','INTERNER KOMMENTAR').replace(/^Kunde wurde über GloriaFood Bestellung angelegt$/i, ''),
+      orders: Math.round(num(col(r,'ORDERSTOTAL','BESTELLUNGEN','ANZAHL'))), sum: num(col(r,'ORDERSSUMTOTAL','UMSATZ','SUMME')),
+      first: col(r,'FIRSTORDERDATE','ERSTES BESTELLDATUM'), last: col(r,'LASTORDERDATE','LETZTES BESTELLDATUM'), email: col(r,'EMAIL','E-MAIL'), company: col(r,'COMPANY','FIRMA'),
+      title: col(r,'TITLE','ANREDE'), firstname: col(r,'FIRSTNAME','VORNAME'), lastname: col(r,'LASTNAME','NACHNAME')
     };
     if(o.name || o.phone) out.push(o);
   });
@@ -88,7 +90,53 @@ function all(){
 }
 function persist(){ localStorage.setItem(KEY, JSON.stringify(list.map(toArr))); }
 function replaceAll(arr){ list = arr; persist(); return list.length; }
-function importBuffer(buf){ return replaceAll(fromCSV(decode(buf))); }
+/* ---------- Excel (.xlsx) aus WinOrder ---------- */
+const isZip = buf => { const b = new Uint8Array(buf, 0, 4); return b[0] === 0x50 && b[1] === 0x4B && b[2] === 3 && b[3] === 4; };
+async function unzip(buf, want){
+  const u = new Uint8Array(buf), dv = new DataView(buf), out = {};
+  let e = u.length - 22; while(e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--;
+  if(e < 0) throw new Error('Excel-Datei ist beschädigt.');
+  let p = dv.getUint32(e + 16, true); const n = dv.getUint16(e + 10, true);
+  for(let i = 0; i < n; i++){
+    const method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true),
+          xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), off = dv.getUint32(p + 42, true);
+    const name = new TextDecoder().decode(u.subarray(p + 46, p + 46 + nl)); p += 46 + nl + xl + cl;
+    if(!want(name)) continue;
+    const start = off + 30 + dv.getUint16(off + 26, true) + dv.getUint16(off + 28, true), data = u.subarray(start, start + csize);
+    if(method === 0) out[name] = new TextDecoder().decode(data);
+    else if(method === 8){
+      if(typeof DecompressionStream === 'undefined') throw new Error('Dieser Browser kann keine Excel-Dateien lesen – bitte als CSV speichern.');
+      out[name] = await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+    }
+  }
+  return out;
+}
+const xmlText = s => s.replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'")
+  .replace(/&#(\d+);/g, (_, d) => String.fromCharCode(+d)).replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCharCode(parseInt(h, 16))).replace(/&amp;/g, '&');
+async function xlsxRows(buf){
+  const f = await unzip(buf, n => n === 'xl/sharedStrings.xml' || /^xl\/worksheets\/sheet\d*\.xml$/.test(n));
+  const sheetName = Object.keys(f).filter(n => n.includes('worksheets')).sort()[0];
+  if(!sheetName) throw new Error('Keine Tabelle in der Excel-Datei gefunden.');
+  const ss = []; (f['xl/sharedStrings.xml'] || '').replace(/<si>([\s\S]*?)<\/si>/g, (_, x) => { ss.push(xmlText(x.replace(/<rPh[\s\S]*?<\/rPh>/g, ''))); return ''; });
+  const col = r => { let c = 0; for(const ch of r.replace(/\d+/g, '')) c = c * 26 + ch.charCodeAt(0) - 64; return c - 1; };
+  const rows = [];
+  f[sheetName].replace(/<row\b[^>]*>([\s\S]*?)<\/row>/g, (_, rx) => {
+    const row = [];
+    rx.replace(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g, (_, a, inner = '') => {
+      const r = (a.match(/\br="([A-Z]+)\d*"/) || [])[1], t = (a.match(/\bt="(\w+)"/) || [])[1];
+      let v = '';
+      if(t === 'inlineStr') v = xmlText((inner.match(/<is>([\s\S]*?)<\/is>/) || [, ''])[1]);
+      else { const m = inner.match(/<v>([\s\S]*?)<\/v>/); v = m ? xmlText(m[1]) : ''; if(t === 's') v = ss[+v] ?? ''; }
+      row[r ? col(r) : row.length] = v; return '';
+    });
+    rows.push(Array.from(row, x => x ?? '')); return '';
+  });
+  return rows;
+}
+const rowsToCSV = rows => rows.map(r => r.map(v => /[;"\n\r]/.test(v) ? '"' + String(v).replace(/"/g, '""') + '"' : v).join(';')).join('\n');
+// Liefert den Dateiinhalt als CSV-Text (Excel wird umgewandelt)
+async function fileText(buf){ return isZip(buf) ? rowsToCSV(await xlsxRows(buf)) : decode(buf); }
+async function importBuffer(buf){ return replaceAll(fromCSV(await fileText(buf))); }
 function importText(text){ return replaceAll(fromCSV(text)); }
 
 /* ---------- Suche ---------- */
@@ -97,7 +145,7 @@ function search(q, max = 8){
   // Kundennummer: „123“, „#123“, „Nr 123“, „Kd 123“ (Telefonnummern beginnen mit 0)
   const nm = q.match(/^(?:#|nr\.?|kd\.?(?:-?nr\.?)?|k)?\s*([1-9]\d{0,6})$/i), noQ = nm ? nm[1] : '';
   if(q.length < 2 && !noQ) return [];
-  const d = digits(q), isPhone = !/^\D/.test(q) && d.length >= 3 && d.length >= q.replace(/\s/g, '').length - 1;
+  const d = digits(q), isPhone = !/^[^\d+]/.test(q) && d.length >= 3 && q.replace(/\D/g, '').length >= q.replace(/\s/g, '').length - 2;
   const toks = q.toLowerCase().split(/\s+/);
   const hits = [];
   for(const o of all()){
@@ -130,5 +178,5 @@ function upsert(c, orderTotal, countOrder){
   return o;
 }
 
-return { all, search, upsert, importBuffer, importText, toCSV, count: () => all().length, digits };
+return { all, search, upsert, importBuffer, importText, fileText, toCSV, count: () => all().length, digits };
 })();
